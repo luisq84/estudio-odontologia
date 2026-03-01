@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Completo: Capítulo 3 - Nivel Oficial</title>
+    <style>
+        :root { --primary: #0f172a; --accent: #334155; --bg: #f8fafc; --text: #0f172a; --success: #15803d; --success-bg: #dcfce7; --error: #b91c1c; --error-bg: #fee2e2; --tip: #d97706; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 20px; margin: 0; }
+        #quiz-card { background: white; width: 100%; max-width: 850px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); padding: 35px; }
+        .header { text-align: center; border-bottom: 2px solid #e2e8f0; margin-bottom: 25px; padding-bottom: 15px; }
+        .badge { background: var(--primary); color: white; padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: bold; letter-spacing: 1px; }
+        .topic-tag { display: inline-block; background: #e2e8f0; color: #0f172a; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; }
+        #progress { font-size: 1rem; color: #334155; margin-top: 15px; display: block; font-weight: 700; }
+        #question { font-size: 1.15rem; font-weight: 700; line-height: 1.5; margin-bottom: 25px; color: #0f172a; }
+        .highlight-neg { color: #dc2626; text-decoration: underline; font-weight: 900; } 
+        .options-grid { display: grid; gap: 10px; }
+        .option { background: white; border: 2px solid #cbd5e1; border-radius: 10px; padding: 15px; cursor: pointer; transition: all 0.2s; text-align: left; font-size: 0.95rem; line-height: 1.4; font-weight: 500; color: #0f172a; }
+        .option:hover:not(:disabled) { border-color: var(--accent); background-color: #f1f5f9; }
+        .correct { background-color: var(--success-bg) !important; border-color: var(--success) !important; color: #14532d !important; font-weight: 700; }
+        .incorrect { background-color: var(--error-bg) !important; border-color: var(--error) !important; color: #7f1d1d !important; text-decoration: line-through; }
+        
+        #feedback-box { margin-top: 20px; padding: 20px; border-radius: 10px; display: none; border-left: 5px solid; font-size: 0.95rem; line-height: 1.5; }
+        .feedback-correct { background-color: #f0fdf4; border-color: var(--success); color: #14532d; }
+        .feedback-incorrect { background-color: #f8fafc; border-color: var(--error); color: #334155; }
+        .page-ref { font-weight: bold; color: white; display: inline-block; margin-top: 10px; padding: 5px 10px; background: var(--primary); border-radius: 5px; font-size: 0.85rem;}
+        .distractor-analysis { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 0.9rem; color: #475569; }
+        .exam-tip { margin-top: 10px; background: #fef3c7; border-left: 4px solid var(--tip); padding: 10px; border-radius: 4px; color: #92400e; font-weight: 600; font-size: 0.9rem; }
+        .literal-quote { font-style: italic; color: #1e293b; background-color: #e2e8f0; padding: 10px; border-radius: 5px; display: block; margin-top: 8px; border-left: 3px solid #cbd5e1; }
+
+        #next-btn { margin-top: 20px; width: 100%; padding: 16px; background: var(--accent); color: white; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; display: none; font-size: 1.1rem; }
+        #next-btn:hover { background: #0f172a; }
+
+        #results-screen { display: none; text-align: center; }
+        .score-box { background: #f8fafc; border-radius: 15px; padding: 30px; margin-bottom: 20px; border: 2px solid #e2e8f0; }
+        .grade { font-size: 3rem; font-weight: 900; margin: 10px 0; }
+        .grade-pass { color: var(--success); }
+        .grade-fail { color: var(--error); }
+        .stats-detail { display: flex; justify-content: space-around; font-size: 1.1rem; margin-top: 20px; }
+        .stat-item { padding: 10px 20px; border-radius: 10px; font-weight: bold; }
+        .stat-hits { background: var(--success-bg); color: var(--success); }
+        .stat-misses { background: var(--error-bg); color: var(--error); }
+    </style>
+</head>
+<body>
+
+<div id="quiz-card">
+    <div id="quiz-screen">
+        <div class="header">
+            <span class="badge">SIMULADOR COMPLETO - EXAMEN HOMOLOGACIÓN</span>
+            <span id="progress">Pregunta 1 de ...</span>
+            <h2 style="margin:15px 0 0 0; color: var(--primary);">Capítulo 3: Emergencias Médicas Odontológicas</h2>
+            <p style="margin: 5px 0 0 0; font-size: 0.9rem; color: #64748b;">De la pregunta 19 a la 130</p>
+        </div>
+
+        <span id="topic-tag" class="topic-tag">Tema</span>
+        <div id="question">Cargando pregunta...</div>
+        <div id="options-grid" class="options-grid"></div>
+        
+        <div id="feedback-box"></div>
+        <button id="next-btn" onclick="nextQuestion()">Siguiente Pregunta →</button>
+    </div>
+
+    <div id="results-screen">
+        <h2>📊 Resumen del Simulador Maestro</h2>
+        <div class="score-box">
+            <p style="margin:0; font-size:1.2rem; color:#0f172a;">Tu Nota Final (sobre 10)</p>
+            <div id="final-grade" class="grade">0.0</div>
+            <div id="grade-message" style="font-weight:bold; font-size:1.2rem;"></div>
+            
+            <div class="stats-detail">
+                <div class="stat-item stat-hits">✔️ Aciertos: <span id="final-hits">0</span></div>
+                <div class="stat-item stat-misses">❌ Errores: <span id="final-misses">0</span></div>
+            </div>
+        </div>
+        <button onclick="location.reload()" style="padding:15px; border-radius:10px; border:none; background:var(--accent); color:white; cursor:pointer; font-weight:bold; width:100%;">Repetir Simulador Completo</button>
+    </div>
+</div>
+
+<script>
+    // 👇👇👇 PEGA AQUÍ TODAS LAS PREGUNTAS 👇👇👇
+    const questions = [
+        
+       { 
+            tema: "Etiología de las Urgencias",
+            q: "19. ¿Con qué está relacionada la mayoría de las situaciones de urgencia médicas en el tratamiento odontológico?:", 
+            a: [
+                "a. uso de anestésico con vasoconstrictores", 
+                "b. alergias medicamentosas", 
+                "c. hipertensión arterial", 
+                "d. estrés mal tolerado en pacientes con problemas médicos subyacentes"
+            ], 
+            c: 3, 
+            pag: "Pág. 94",
+            exp: "El factor desencadenante fundamental en la consulta dental no es el fármaco per se, sino la reacción psicológica y fisiológica del paciente ante el procedimiento.",
+            quote: "«En primer lugar, hay que señalar como la mayoría de las situaciones de urgencias médicas se relacionan con el estrés que produce el tratamiento odontológico en los pacientes. La sobrecarga cardiovascular que conlleva el estrés suele ser mal tolerada por determinados pacientes con problemas médicos subyacentes...»",
+            dist: "Las opciones A, B y C pueden provocar complicaciones, pero estadísticamente (según la literatura odontológica), el dolor y la ansiedad (estrés) son la causa primaria de más del 70% de las urgencias (síncopes, hiperventilación, angina).",
+            tip: "Palabra clave en emergencias dentales: ESTRÉS. El protocolo principal de este capítulo es la 'Reducción del estrés'."
+        },
+        { 
+            tema: "Evaluación del Riesgo Médico",
+            q: "20. ¿Cuál de estos <span class='highlight-neg'>no</span> forma parte de la evaluación del riesgo médico?:", 
+            a: [
+                "a. cuestionario médico", 
+                "b. determinar la amenaza que supone la anestesia o el procedimiento terapéutico", 
+                "c. revisión de sistemas, existencia de signos y síntomas relacionados con enfermedades", 
+                "d. consentimiento informado"
+            ], 
+            c: 3, 
+            pag: "Pág. 94-95",
+            exp: "El consentimiento informado es un documento ético-legal necesario para la práctica, pero NO es un instrumento de cribado clínico ni de evaluación de riesgo físico (ASA).",
+            quote: "«La valoración del riesgo médico está orientada a determinar la amenaza... Consiste en identificar las alteraciones... La cumplimentación de un cuestionario médico... la historia clínica debe incluir una revisión de sistemas... [y una] exploración sistematizada de la mucosa oral...»",
+            dist: "A, B y C son citados literalmente en el texto como los pasos fundamentales para la Delimitación del Riesgo Odontológico.",
+            tip: "En preguntas sobre 'Valoración médica', los documentos puramente legales (como el consentimiento) suelen ser los distractores o la opción falsa."
+        },
+        { 
+            tema: "Fisiopatología del Estrés",
+            q: "21. Si conocemos que las urgencias médicas en el consultorio odontológico están relacionadas con el aumento del estrés en los procedimientos odontológicos. Este aumento lo podemos atribuir a:", 
+            a: [
+                "a. liberación de endorfinas durante el tratamiento odontológico", 
+                "b. liberación de catecolaminas y cortisol durante el tratamiento odontológico", 
+                "c. liberación de dopamina al inyectar el anestésico dental", 
+                "d. liberación de cortisol y catecolaminas que producen hipotensión"
+            ], 
+            c: 1, 
+            pag: "Pág. 97",
+            exp: "El organismo responde al miedo y al dolor activando el eje simpático y suprarrenal.",
+            quote: "«En tales situaciones, la liberación de cortisol y de catecolaminas endógenas provocan un aumento de la frecuencia y fuerza de contracción cardiaca... y una elevación de la tensión sanguínea.»",
+            dist: "La opción D es la típica 'trampa de homologación': Empieza con una verdad (cortisol y catecolaminas) pero termina con una falsedad (producen hipotensión). ¡Producen hipertensión!",
+            tip: "Siempre lee la opción COMPLETA. Una sola palabra al final (como 'hipotensión' en la opción D) convierte toda la premisa en falsa."
+        },
+        { 
+            tema: "Protocolos de Manejo Clínico",
+            q: "22. ¿Qué medidas <span class='highlight-neg'>no</span> se deben adoptar en el manejo de pacientes médicamente comprometidos para reducir el estrés?:", 
+            a: [
+                "a. sedación con ansiolíticos tipo benzodiacepinas", 
+                "b. sedación-analgesia con óxido nitroso", 
+                "c. analgesia adecuada con anestésicos locales", 
+                "d. Uso de anticonvulsivantes"
+            ], 
+            c: 3, 
+            pag: "Pág. 98",
+            exp: "Los anticonvulsivantes no forman parte del protocolo de reducción de estrés descrito en el texto. Su uso es exclusivo para pacientes con epilepsia u otros trastornos neuromotores específicos.",
+            quote: "«...medidas generales encaminadas a reducir el estrés. Entre ellas destacan: Sedación (premedicación con benzodiacepinas u óxido nitroso), Analgesia adecuada (anestésicos locales con vasoconstrictor) y Régimen de citas.»",
+            dist: "Puede que asocies los anticonvulsivantes (como el Diazepam IV en urgencias) con el control de crisis, pero profilácticamente para el ESTRÉS dental, la guía marca ansiolíticos y anestesia profunda.",
+            tip: "Protocolo de Reducción de Estrés = Citas cortas/matutinas + Benzodiacepinas orales + Óxido Nitroso + Buena anestesia profunda."
+        },
+        { 
+            tema: "Farmacología Aplicada",
+            q: "23. ¿Que se busca con el uso de anestésicos con vasoconstrictores en pacientes con enfermedades cardiovasculares (en concentraciones no superiores a 1:100.000 y realizando una aspiración previa para evitar la inyección intravascular)?:", 
+            a: [
+                "a. Ayudar al paciente a estabilizar la presión sanguínea", 
+                "b. proporcionar una mayor analgesia impidiendo la liberación de mayores cantidades de catecolaminas endógenas", 
+                "c. aumentar la duración del anestésico local", 
+                "d. disminuir la duración del anestésico local"
+            ], 
+            c: 1, 
+            pag: "Pág. 98",
+            exp: "El dolor dental agudo hace que el cuerpo libere mucha más adrenalina natural que la contenida en 1 o 2 carpules. Usar vasoconstrictor asegura que no haya dolor.",
+            quote: "«Existe una casi total unanimidad... en que el uso de anestésicos locales con adrenalina... proporciona una mayor analgesia, impidiendo la liberación de mayores cantidades de catecolaminas endógenas.»",
+            dist: "Aunque la opción C (aumentar la duración) es un efecto farmacológico real del vasoconstrictor, la pregunta indaga la razón o 'búsqueda' MÉDICA en cardiópatas: evitar el pico de catecolaminas provocado por el dolor.",
+            tip: "Adrenalina del carpule (exógena) < Adrenalina del dolor (endógena). Por eso anestesiamos profundamente a los cardiópatas."
+        },
+        { 
+            tema: "Contraindicaciones Cardiovasculares",
+            q: "24. ¿Cuál <span class='highlight-neg'>no</span> se considera una contraindicación absoluta en el uso de vasoconstrictores en relación a enfermedades cardiovasculares?:", 
+            a: [
+                "a. angina inestable", 
+                "b. infarto agudo al miocardio mayor de 6 meses", 
+                "c. arritmias refractarias", 
+                "d. insuficiencia cardíaca congestiva no tratada o incontrolada"
+            ], 
+            c: 1, 
+            pag: "Pág. 98",
+            exp: "El texto es muy claro: el límite para considerar un IAM como inestable o contraindicación absoluta son los primeros 6 meses.",
+            quote: "«Se consideran las siguientes contraindicaciones absolutas...: angina inestable, infarto de miocardio reciente (6 meses), cirugía reciente para bypass coronario, arritmias refractarias...»",
+            dist: "Si el infarto tiene MAYOR de 6 meses (opción B), el paciente ya no está en la ventana de contraindicación absoluta. Las opciones A, C y D incluyen las palabras clave de riesgo agudo ('inestable', 'refractaria', 'incontrolada').",
+            tip: "Regla de los 6 meses: Todo evento cardiovascular (Infarto, Ictus, Bypass) hace menos de 6 meses = Contraindicación ABSOLUTA para vasoconstrictores."
+        },
+        { 
+            tema: "Contraindicaciones Médicas",
+            q: "25. ¿Cuál <span class='highlight-neg'>no</span> se considera una contraindicación relativa en el uso de vasoconstrictores en relación a enfermedades cardiovasculares?:", 
+            a: [
+                "a. Pacientes en tratamiento con betabloqueantes no selectivos", 
+                "b. pacientes con antidepresivos tricíclicos", 
+                "c. adictos a la cocaína", 
+                "d. hipertiroidismo incontrolado"
+            ], 
+            c: 3, 
+            pag: "Pág. 98",
+            exp: "El hipertiroidismo incontrolado genera una hipersensibilidad extrema a las catecolaminas, pudiendo desencadenar una crisis tiroidea mortal.",
+            quote: "«También se incluyen como contraindicaciones absolutas: hipertiroidismo incontrolado, diabetes incontrolada, sensibilidad a sulfitos... Como contraindicaciones relativas... betabloqueantes no selectivos, antidepresivos tricíclicos, IMAO y adictos a cocaína.»",
+            dist: "Las opciones A, B y C son interacciones farmacológicas severas, pero el libro las clasifica explícitamente como relativas (se puede usar dosis mínima, máx. 1-2 carpules). La opción D es absoluta.",
+            tip: "Si una enfermedad viene acompañada del apellido 'Incontrolada' o 'Severa', asume casi siempre que es una Contraindicación Absoluta."
+        },
+        { 
+            tema: "Algoritmos de Soporte Vital",
+            q: "26. ¿Cuál sería nuestra primera acción cuando nos encontramos con un paciente inconsciente en la consulta odontológica?:", 
+            a: [
+                "a. llamar al servicio de emergencias", 
+                "b. abrir la vía aérea", 
+                "c. iniciar inmediatamente las compresiones torácicas", 
+                "d. pedir ayuda"
+            ], 
+            c: 3, 
+            pag: "Pág. 103",
+            exp: "Siguiendo los protocolos de la AHA (American Heart Association) y el ERC europeos adoptados por el texto, tras confirmar que el paciente no responde, no debes abandonar al paciente ni actuar solo: grita pidiendo asistencia al equipo de la clínica.",
+            quote: "En la secuencia de Soporte Vital Básico referenciada: Comprobar consciencia -> Si no responde -> PEDIR AYUDA (gritar) -> Abrir vía aérea.",
+            dist: "Llamar al 112 (opción A) formalmente ocurre tras valorar que además de inconsciente, NO respira. Abrir la vía (B) y dar compresiones (C) se hace después de pedir ayuda a tu auxiliar.",
+            tip: "Algoritmo SVB: Seguridad -> Consciencia -> ¡PEDIR AYUDA! -> Vía Aérea -> Respiración -> 112 -> Compresiones."
+        },
+        { 
+            tema: "Algoritmos de Soporte Vital",
+            q: "27. Si tenemos un paciente inconsciente que no respira normalmente (ya hemos abierto la vía aérea) y hemos pedido ayuda especializada, ¿cuál sería el paso a seguir?:", 
+            a: [
+                "a. realizar 2 ventilaciones de rescate y 30 compresiones torácicas", 
+                "b. comenzar la desfibrilación automática y seguir las instrucciones", 
+                "c. Realizar 30 compresiones torácicas seguidas de 2 ventilaciones de rescate", 
+                "d. colocar al paciente en posición lateral de seguridad"
+            ], 
+            c: 2, 
+            pag: "Pág. 103",
+            exp: "Una vez que se confirma que el paciente no respira o sólo jadea/boquea (gasping), se asume una Parada Cardiorrespiratoria (PCR) y se inician las maniobras de resucitación priorizando el masaje cardiaco.",
+            quote: "Algoritmo (Fig. 4): «Si no respira normalmente -> 30 COMPRESIONES TORÁCICAS -> 2 VENTILACIONES DE RESCATE (30:2) -> Cuando disponga del DEA, Desfibrilación...»",
+            dist: "La opción A (empezar ventilando) es el protocolo antiguo (A-B-C) ya obsoleto en adultos. Hoy es C-A-B (Compresiones primero). La posición lateral (D) se usa SÓLO si el paciente SÍ respira.",
+            tip: "En adultos: C-A-B (Compresiones, Vía aérea, Respiración). Siempre se empieza 'bombeando el pecho'."
+        },
+        { 
+            tema: "Fundamentos de RCP",
+            q: "28. ¿Cuál es la función principal de la resucitación cardiopulmonar o rcp?:", 
+            a: [
+                "a. Mantener la vía aérea abierta", 
+                "b. dar ventilaciones de rescate", 
+                "c. dar compresiones torácicas para mantener el flujo sanguíneo", 
+                "d. mantener una oxigenación mínima de los órganos vitales para mantener su viabilidad"
+            ], 
+            c: 3, 
+            pag: "Pág. 104 (Contexto ILCOR/ERC)",
+            exp: "La RCP manual no suele ser suficiente para 'reiniciar' un corazón en FV, pero cumple un papel puente vital.",
+            quote: "«...proporcionan oxígeno suficiente para la oxigenación de emergencia... para ganar tiempo y mantener viables los órganos diana (cerebro y corazón) hasta la llegada de la desfibrilación.»",
+            dist: "Las opciones A, B y C describen 'técnicas' o mecánicas de la RCP. La pregunta busca el 'objetivo' o la 'función biológica' primaria, que es la oxigenación de emergencia (Opción D).",
+            tip: "La RCP oxigena y compra tiempo. La Desfibrilación (DEA) es la que realmente 'resetea' el ritmo cardiaco."
+        },
+        { 
+            tema: "Soporte Vital Básico",
+            q: "29. ¿Cuál es la relación correcta de compresiones torácicas y ventilaciones de rescate?:", 
+            a: [
+                "a. 30:5", 
+                "b. 2:30", 
+                "c. 30:2", 
+                "d. 30:5"
+            ], 
+            c: 2, 
+            pag: "Pág. 103",
+            exp: "El Consejo Europeo de Resucitación (ERC) establece un estándar universal para reanimadores legos e instrumentados en el adulto.",
+            quote: "«...30 COMPRESIONES TORÁCICAS -> 2 VENTILACIONES DE RESCATE -> 30:2»",
+            dist: "La relación 15:2 se usa en reanimación pediátrica (niños) cuando hay 2 reanimadores profesionales, pero en adultos siempre es 30:2. Cuidado con leer al revés (2:30).",
+            tip: "30 siempre va primero (Compresiones), seguido de 2 (Ventilaciones)."
+        },
+        { 
+            tema: "Apertura de Vía Aérea",
+            q: "30. ¿En qué consiste la maniobra frente mentón?:", 
+            a: [
+                "a. colocar el mentón y la frente al mismo nivel para que el oxígeno fluya correctamente", 
+                "b. colocar la mano del operador en la frente para hacer las ventilaciones de rescate", 
+                "c. Desplazo con la mano la frente hacia atrás y tiro con la otra la mandíbula hacia adelante y arriba", 
+                "d. poder observar de manera frontal la cavidad oral del paciente y la nariz"
+            ], 
+            c: 2, 
+            pag: "Pág. 104",
+            exp: "En pacientes inconscientes, la pérdida de tono muscular hace que la base de la lengua caiga hacia atrás, obstruyendo la faringe. Esta maniobra desobstruye el conducto mecánicamente.",
+            quote: "Se describe anatómicamente como la extensión del cuello combinada con la elevación mandibular: desplazar la frente hacia atrás mientras se eleva el mentón hacia adelante y arriba.",
+            dist: "No es ponerlas al mismo nivel (A). Es provocar una hiperextensión del cuello para alinear los ejes respiratorios.",
+            tip: "Maniobra Frente-Mentón = 'Despegar' la lengua de la faringe en el paciente inconsciente."
+        },
+
+
+        
+       { 
+            tema: "Soporte Vital Básico",
+            q: "31. ¿Cuál es el porcentaje de recuperación al realizar la desfibrilación precoz en el primer minuto tras la parada cardiorrespiratoria?:", 
+            a: ["a. 75%", "b. 80%", "c. 90%", "d. 95%"], 
+            c: 2, 
+            pag: "Pág. 104",
+            exp: "El éxito de la desfibrilación es inversamente proporcional al tiempo transcurrido desde la parada.",
+            quote: "«Cuando la desfibrilación se realiza en el primer minuto tras la PCR la recuperación del ritmo cardiaco es del 90%.»",
+            dist: "Cualquier otra cifra es un distractor. Las guías del ERC son muy estrictas con este porcentaje estadístico.",
+            tip: "Regla del Desfibrilador: 1 minuto = 90% de éxito. Tiempo es músculo."
+        },
+        { 
+            tema: "Soporte Vital Básico",
+            q: "32. ¿Qué implica cada minuto de retraso al realizar la desfibrilación precoz?:", 
+            a: ["a. Reducción de un 25% en la supervivencia", "b. reducción de un 15% en la supervivencia", "c. reducción de un 13% en la supervivencia", "d. reducción de un 10% en la supervivencia"], 
+            c: 3, 
+            pag: "Pág. 104",
+            exp: "El retraso en el uso del DEA disminuye dramáticamente la posibilidad de reiniciar el corazón.",
+            quote: "«Por cada minuto de retraso la supervivencia disminuye en un 10%.»",
+            dist: "Un 25% por minuto (A) significaría muerte irreversible en solo 4 minutos, lo cual no es exacto en reanimación con RCP en curso.",
+            tip: "Asocia 'Retraso de DEA' con 'Caída del 10% por minuto'."
+        },
+        { 
+            tema: "Complicaciones de Anestesia",
+            q: "33. Las reacciones adversas a los anestésicos locales son raras y la mayoría son respuestas de tipo:", 
+            a: ["a. shock Anafiláctico", "b. reacciones alérgicas a los anestésicos del grupo amida", "c. respuestas psicógenas (síncope e hiperventilación)", "d. Sobredosis"], 
+            c: 2, 
+            pag: "Pág. 105",
+            exp: "La inmensa mayoría de las complicaciones en odontología al inyectar anestesia no se deben al fármaco en sí, sino al miedo a la aguja o al dolor.",
+            quote: "«Las reacciones adversas a los anestésicos locales son raras. La mayoría son respuestas psicógenas (síncope e hiperventilación), siguiéndole, con una frecuencia mucho menor las reacciones tóxicas.»",
+            dist: "Las alergias verdaderas a las amidas (B) son excepcionales. El shock anafiláctico (A) es casi inexistente con los anestésicos modernos.",
+            tip: "En exámenes, si preguntan por la reacción adversa MÁS frecuente a la anestesia local, SIEMPRE es el síncope (psicógena), NO la alergia."
+        },
+        { 
+            tema: "Toxicidad de Anestésicos",
+            q: "34. Si hablamos de una reacción tóxica o por sobredosis de anestésicos locales, observaremos signos y síntomas clínicos derivados de unos niveles plasmáticos excesivamente elevados del fármaco, estos se deben a (<span class='highlight-neg'>excepto</span>):", 
+            a: [
+                "a. Sobre administración absoluta (dosis total excesiva)", 
+                "b. sobre administración relativa (absorción aumentada, biotransformación o eliminación enlentecida)", 
+                "c. sobre administración relativa (por inyección intravascular inadvertida)", 
+                "d. sobre administración relativa por el consumo de sustancias ansiolíticas (como las benzodiacepinas)"
+            ], 
+            c: 3, 
+            pag: "Pág. 105",
+            exp: "Las benzodiacepinas no aumentan los niveles plasmáticos de los anestésicos locales ni provocan sobredosis. Al contrario, protegen el Sistema Nervioso Central elevando el umbral convulsivo.",
+            quote: "El libro cita como causas de toxicidad: «1. La inyección intravascular inadvertida... 2. Dosis total excesiva... 3. Absorción inusualmente rápida... 4. Biotransformación o eliminación enlentecida.» (No menciona benzodiacepinas como causa).",
+            dist: "Opciones A, B y C son las causas fisiológicas literales de toxicidad descritas en el texto.",
+            tip: "Las Benzodiacepinas (Diazepam) son el TRATAMIENTO para las convulsiones por sobredosis de anestesia, jamás la causa."
+        },
+        { 
+            tema: "Fisiopatología de la Toxicidad",
+            q: "35. La sobredosis por anestésicos locales se caracteriza por los siguientes periodos:", 
+            a: [
+                "a. periodo de estimulación y periodo de depresión", 
+                "b. periodo de irritabilidad y depresión respiratoria", 
+                "c. periodo de agitación e hipotensión", 
+                "d. periodo de conciencia y de inconsciencia"
+            ], 
+            c: 0, 
+            pag: "Pág. 105",
+            exp: "El anestésico local atraviesa la barrera hematoencefálica y produce un efecto bifásico sobre el cerebro.",
+            quote: "«La sintomatología clínica se caracteriza por un periodo de estimulación que es seguido de otro periodo de depresión.»",
+            dist: "Irritabilidad, agitación, e inconsciencia son SÍNTOMAS que ocurren dentro de esos periodos, pero los nombres académicos de las FASES son Estimulación y Depresión.",
+            tip: "Toxicidad SNC = Efecto Bifásico. Primero se 'excita' (estimulación) y luego se 'apaga' (depresión)."
+        },
+        { 
+            tema: "Signos Clínicos de Sobredosis",
+            q: "36. ¿Qué signos <span class='highlight-neg'>no</span> encontramos en el periodo de estimulación por sobredosis por anestésicos locales?:", 
+            a: [
+                "a. irritabilidad cortical (agitación, verborrea, confusión, etc.)", 
+                "b. temblores faciales, vértigo cefalea visión borrosa y tinnitus, parestesias de la lengua y boca", 
+                "c. taquicardia, hipertensión y taquipnea", 
+                "d. Depresión generalizada del sistema nervioso central con pérdida de la conciencia y depresión respiratoria"
+            ], 
+            c: 3, 
+            pag: "Pág. 105",
+            exp: "La depresión del SNC es, por definición, la fase final y opuesta a la de estimulación.",
+            quote: "«En la fase de depresión se produce una depresión generalizada del sistema nervioso central, con pérdida de la consciencia y depresión respiratoria, que en los casos más graves culminará con la parada cardiorrespiratoria.»",
+            dist: "Las opciones A, B y C son citadas textualmente en el libro como signos típicos de la fase TEMPRANA o de estimulación.",
+            tip: "Estimulación = Todo sube (Taquicardia, verborrea). Depresión = Todo baja (Coma, apnea)."
+        },
+        { 
+            tema: "Gravedad de Intoxicaciones",
+            q: "37. ¿En las intoxicaciones leves en la clínica qué fase será la predominante?:", 
+            a: ["a. Fase de Irritabilidad", "b. Fase de depresión", "c. fase de excitación", "d. fase de agitación"], 
+            c: 2, 
+            pag: "Pág. 105",
+            exp: "En sobredosis leves a moderadas, el cuadro clínico suele detenerse en la fase inicial sin progresar al colapso del sistema nervioso.",
+            quote: "«En las intoxicaciones leves en la clínica odontológica predominará la fase de excitación, pudiéndose tratar mediante la colocación del paciente...»",
+            dist: "'Irritabilidad' y 'agitación' son manifestaciones dentro de la fase, pero el nombre correcto dado en el texto es Fase de Excitación o Estimulación.",
+            tip: "Intoxicación Leve = Excitación (El paciente se pone muy hablador, nervioso y siente sabor metálico)."
+        },
+        { 
+            tema: "Farmacocinética: Metabolismo",
+            q: "38. ¿Cuál de estas <span class='highlight-neg'>no</span> es una causa de sobredosis por el enlentecimiento de la biotransformación?:", 
+            a: ["a. pseudocolinesterasa atípica", "b. insuficiencia simpática", "c. insuficiencia de la eliminación renal", "d. insuficiencia cardiaca"], 
+            c: 1, 
+            pag: "Pág. 106",
+            exp: "El sistema nervioso simpático no interviene en el metabolismo o eliminación de los anestésicos locales. El hígado, el plasma y los riñones son los encargados.",
+            quote: "El libro detalla: «Biotransformación o eliminación enlentecida: Pseudocolinesterasa atípica... Insuficiencia hepática... Insuficiencia renal... Insuficiencia cardiaca.»",
+            dist: "La insuficiencia cardiaca (D) retrasa la biotransformación porque disminuye el flujo de sangre que llega al hígado para metabolizar el anestésico.",
+            tip: "Biotransformación = Hígado/Sangre. Excreción = Riñón. El Sistema Simpático no procesa fármacos."
+        },
+        { 
+            tema: "Manejo de Sobredosis",
+            q: "39. ¿Qué medida es efectiva cuando un paciente está en una fase de excitación para aumentar el umbral convulsivo frente a los anestésicos locales?:", 
+            a: [
+                "a. hacer que el paciente hiperventile o incluso administrar oxígeno", 
+                "b. hacer maniobras para aumentar la tensión arterial del carbónico", 
+                "c. No administrar oxígeno para que el paciente hiperventile", 
+                "d. Colocar al paciente en posición de Trendelenburg"
+            ], 
+            c: 0, 
+            pag: "Pág. 106",
+            exp: "La acidosis (acumulación de CO2) y la falta de oxígeno disminuyen drásticamente el umbral convulsivo, haciendo que el paciente convulsione mucho antes.",
+            quote: "«Hacer que el paciente hiperventile (o en su defecto administrar O2) es una medida efectiva para aumentar el umbral convulsivo de los anestésicos locales y revertir la acidosis que empeoraría la situación.»",
+            dist: "La opción B (aumentar el carbónico / CO2) causaría una acidosis severa, empeorando y precipitando las convulsiones letales.",
+            tip: "Ante sobredosis de anestesia: ¡Oxígeno a tope! Hiperventilar barre el CO2 y aleja las convulsiones."
+        },
+        { 
+            tema: "Farmacología Vasoconstrictora",
+            q: "40. ¿Cuál es la finalidad del uso de agentes vasoconstrictores en las soluciones anestésicas locales?:", 
+            a: [
+                "a. ayudar a la distribución del anestésico dental en los tejidos", 
+                "b. promover la absorción del anestésico dental en los tejidos", 
+                "c. retardar la absorción del anestésico dental y ayudar a que se mantenga más tiempo en la zona de inyección", 
+                "d. reducir la toxicidad local del anestésico dental en los tejidos"
+            ], 
+            c: 2, 
+            pag: "Pág. 107",
+            exp: "La función principal de la adrenalina es provocar isquemia local. Al cerrar los capilares, la sangre no 'arrastra' el anestésico, dejándolo actuar por más tiempo en el nervio.",
+            quote: "«...el principal objetivo de añadir un vasoconstrictor a un anestésico local es el de retardar su absorción sistémica... para prolongar la anestesia en el lugar de inyección.»",
+            dist: "Ojo con la opción D: El VC reduce la toxicidad SISTÉMICA (al evitar picos en sangre), pero NO reduce la toxicidad LOCAL (de hecho, mucho vasoconstrictor puede causar necrosis isquémica en el tejido).",
+            tip: "Vasoconstrictor = Cierra el grifo = El anestésico no se escapa a la sangre = Mayor duración + Menor toxicidad sistémica."
+        },
+        { 
+            tema: "Concentraciones Farmacológicas",
+            q: "41. ¿Cuáles son las diluciones más utilizadas de adrenalina (epinefrina) en los anestésicos locales?:", 
+            a: [
+                "a. 1:150.000 (0.015mg/ml) y 1:250.000 (0.0052mg/ml)", 
+                "b. 1:100.000 (0.01mg/ml) y 1:100.000 (0.01mg/ml)", 
+                "c. 1:200.000 (0.005mg/ml) y 1:100.000 (0.01mg/ml)", 
+                "d. 1:100.000 (0.005mg/ml) y 1:200.000 (0.01mg/ml)"
+            ], 
+            c: 2, 
+            pag: "Pág. 107",
+            exp: "En la farmacología dental europea y americana, la articaína o lidocaína vienen formuladas clásicamente en estas dos proporciones de adrenalina.",
+            quote: "Se refieren las diluciones estándar de adrenalina utilizadas en clínica odontológica diaria como 1:100.000 y 1:200.000.",
+            dist: "Las matemáticas son esenciales en la homologación. 1:100.000 equivale a 0,01 mg/ml. Por tanto, un carpule de 1,8 ml contiene 0,018 mg. La opción D invierte los valores matemáticos.",
+            tip: "1:100.000 = Más adrenalina (0.01 mg/ml). 1:200.000 = Menos adrenalina (0.005 mg/ml)."
+        },
+        { 
+            tema: "Dosis en Cardiópatas",
+            q: "42. ¿Cuál es la dosis de anestésico con vasoconstrictor recomendado para pacientes con enfermedad cardiovascular?:", 
+            a: ["a. 1:250.000", "b. 1:100.000", "c. 1:200.000", "d. 1:100.000"], 
+            c: 2, 
+            pag: "Pág. 107",
+            exp: "Para pacientes de riesgo ASA II o III cardiovascular, se busca un equilibrio: suficiente vasoconstrictor para lograr anestesia profunda (y evitar catecolaminas endógenas), pero sin sobrecargar el miocardio con fármaco exógeno.",
+            quote: "Se recomienda que «en pacientes con alteraciones cardiovasculares se utilicen soluciones con adrenalina al 1:200.000.»",
+            dist: "El 1:100.000 se reserva para adultos sanos (ASA I) o hemostasia local extrema. El 1:250.000 es inusual en la práctica diaria con amidas comunes.",
+            tip: "Cardiópata = Siempre la menor concentración de adrenalina útil = 1:200.000."
+        },
+        { 
+            tema: "Sobredosis Simpaticomimética",
+            q: "43. Cuando hay una sobredosis de adrenalina se asemeja a una respuesta de ansiedad aguda o ataque de pánico... podemos observar otros signos, <span class='highlight-neg'>excepto</span>:", 
+            a: [
+                "a. mareo y dificultad respiratoria", 
+                "b. temblor en las extremidades", 
+                "c. taquipnea e hipotensión", 
+                "d. palidez y sudoración intensa"
+            ], 
+            c: 2, 
+            pag: "Pág. 107",
+            exp: "La adrenalina actúa fuertemente sobre los receptores Alfa-1, produciendo vasoconstricción periférica extrema, lo que causa invariablemente HIPERTENSIÓN (picos hipertensivos severos).",
+            quote: "«La tensión arterial (sobre todo la sistólica) y la frecuencia cardiaca se elevan bruscamente...»",
+            dist: "Decir que la adrenalina causa 'hipotensión' (Opción C) es fisiológicamente imposible en una fase de toxicidad simpaticomimética.",
+            tip: "Sobredosis de Adrenalina = Tensión disparada por las nubes. Nunca hipotensión."
+        },
+        { 
+            tema: "Urgencias Cardiovasculares",
+            q: "44. ¿Cuál es la mayor complicación de riesgo por una sobredosis de adrenalina?:", 
+            a: ["a. shock anafiláctico", "b. edema de glotis", "c. hemorragia nasal", "d. arritmia cardiaca"], 
+            c: 3, 
+            pag: "Pág. 107",
+            exp: "La estimulación descontrolada de los receptores Beta-1 en el miocardio aumenta drásticamente la excitabilidad del músculo cardiaco.",
+            quote: "El riesgo principal derivado de la sobredosis de adrenalina sistémica es la precipitación de arritmias ventriculares letales.",
+            dist: "El shock anafiláctico y el edema de glotis (A y B) son reacciones ALÉRGICAS; paradójicamente, la adrenalina es el medicamento que te salva la vida en ellas, no su causa.",
+            tip: "Adrenalina en exceso = Corazón latiendo demasiado rápido y descontrolado = Arritmia."
+        },
+        { 
+            tema: "Crisis Hipertensivas",
+            q: "45. ¿Cuál es la diferencia principal entre una urgencia hipertensiva y una emergencia hipertensiva?:", 
+            a: [
+                "a. elevación brusca de la presión arterial", 
+                "b. daño agudo o progresivo de órganos diana", 
+                "c. síntomas específicos y no específicos", 
+                "d. necesita medicación"
+            ], 
+            c: 1, 
+            pag: "Pág. 107",
+            exp: "La distinción entre ambas crisis no se basa en el número exacto de la presión arterial, sino en si esa presión está destruyendo órganos vitales en ese mismo momento.",
+            quote: "En la medicina clínica, la EMERGENCIA hipertensiva se define por la existencia de daño orgánico diana agudo (infarto, ictus, edema pulmonar, fracaso renal). La URGENCIA tiene tensión muy elevada pero sin daño a órganos.",
+            dist: "En ambas la presión se eleva bruscamente (A) y ambas necesitan medicación (D). El diferenciador exclusivo es el fallo orgánico (B).",
+            tip: "EMERGENCIA = El paciente se muere si no lo llevas al hospital ya (Daño de órgano). URGENCIA = Tensión altísima pero el paciente está estable (se puede tratar en ambulatorio)."
+        },
+{ 
+            tema: "Farmacología Cardiovascular",
+            q: "46. ¿Cuál es el porcentaje de reducción de la TA que se busca como objetivo en el tratamiento de la urgencia hipertensiva?:", 
+            a: ["a. 25%", "b. 30%", "c. 20%", "d. 15%"], 
+            c: 2, 
+            pag: "Pág. 107",
+            exp: "En la urgencia hipertensiva, no hay daño a órganos vitales. Bajar la tensión bruscamente es más peligroso que la hipertensión en sí, por eso el objetivo es suave y paulatino.",
+            quote: "«En el tratamiento de la urgencia hipertensiva, el objetivo será la reducción de la TA media un 20% en 24-48 horas, o reducir la TA diastólica por debajo de 120 mmHg, de manera gradual.»",
+            dist: "25% (Opción A) es el objetivo para la EMERGENCIA hipertensiva. En la URGENCIA, se busca un 20%.",
+            tip: "URGENCIA = 20% (más leve, baja menos). EMERGENCIA = 25% (más grave, baja más rápido)."
+        },
+        { 
+            tema: "Tiempos Terapéuticos",
+            q: "47. ¿En cuánto tiempo se espera reducir la tensión arterial diastólica por debajo de 120 mmHg en el tratamiento de la urgencia hipertensiva?:", 
+            a: ["a. Antes de las 12hrs", "b. entre 12 y 24hrs", "c. entre 24 y 48hrs", "d. entre 48 y 72hrs"], 
+            c: 2, 
+            pag: "Pág. 107",
+            exp: "Como no hay fallo multiorgánico en progreso, el tiempo de estabilización es un margen de 1 a 2 días completos.",
+            quote: "«...reducción de la TA media un 20% en 24-48 horas, o reducir la TA diastólica por debajo de 120 mmHg, de manera gradual.»",
+            dist: "Bajar la tensión en menos de 12 horas (Opciones A y B) aumentaría el riesgo de isquemia cerebral porque el cuerpo del hipertenso crónico ya está adaptado a tensiones altas.",
+            tip: "En 'Urgencia', el tratamiento tiene horas o días (24-48h). En 'Emergencia', el tratamiento tiene minutos (máximo 1 o 2 horas)."
+        },
+        { 
+            tema: "Farmacología de Rescate",
+            q: "48. ¿Cuál es el fármaco de elección que se utiliza en caso de una urgencia hipertensiva en el gabinete dental?:", 
+            a: ["a. Nifedipina", "b. Propanolol", "c. Bisoprolol", "d. Captopril"], 
+            c: 3, 
+            pag: "Pág. 108",
+            exp: "El Captopril (un IECA) administrado por vía oral o sublingual es el estándar de oro en el consultorio odontológico para urgencias hipertensivas porque baja la presión de forma lenta y segura.",
+            quote: "«En caso contrario, se debería utilizar un fármaco de acción lenta como el captopril (25 mg vía oral o sublingual, repitiendo la dosis hasta 3 veces, en intervalos de 30 minutos...).»",
+            dist: "La nifedipina sublingual (A) causaba hipotensiones incontrolables y está actualmente prohibida para urgencias. Los beta-bloqueantes (B, C) no son de primera elección para urgencias agudas aisladas.",
+            tip: "Captopril sublingual (25mg) = Amigo del odontólogo. Nifedipina sublingual = Antiguo enemigo (obsoleta)."
+        },
+        { 
+            tema: "Protocolos de Derivación",
+            q: "49. ¿Cuál es la conducta adecuada en caso de que una urgencia hipertensiva en el gabinete dental no ceda luego de haber dado 3 dosis en intervalos de 30 minutos de captopril?:", 
+            a: [
+                "a. comenzar terapia con nifedipino", 
+                "b. Utilizar diuréticos intravenosos", 
+                "c. colocar nitroglicerina sublingual", 
+                "d. valorar el traslado urgente del paciente para tratamiento por vía parenteral"
+            ], 
+            c: 3, 
+            pag: "Pág. 108",
+            exp: "Un gabinete odontológico no debe convertirse en una sala de cuidados intensivos. Si la dosis máxima tope (3x25mg = 75-100mg) no hace efecto, el cuadro rebasa el nivel de atención ambulatoria primaria.",
+            quote: "«Si el cuadro no cede, debería valorarse el traslado urgente del paciente para su tratamiento por vía parenteral.»",
+            dist: "La nitroglicerina sublingual (C) se usa para el dolor coronario (Angina), no para estabilizar una hipertensión aislada que no responde a medicación.",
+            tip: "Regla del dentista: Si tras 3 dosis (en hora y media) el paciente no mejora, llama a la ambulancia."
+        },
+        { 
+            tema: "Emergencias Médicas",
+            q: "50. ¿Cuál es el porcentaje objetivo en la reducción de la tensión arterial media en una emergencia hipertensiva?:", 
+            a: [
+                "a. Disminuir en un 25% entre 12 y 24hrs.", 
+                "b. Disminuir en un 20% entre minutos y 2 horas", 
+                "c. Disminuir 25% entre minutos y 2 horas", 
+                "d. Disminuir 20% entre minutos y 2 horas"
+            ], 
+            c: 2, 
+            pag: "Pág. 108",
+            exp: "Al tratarse de una EMERGENCIA (ya hay daño orgánico, por ejemplo en cerebro o corazón), la velocidad debe ser mucho mayor que en una simple urgencia.",
+            quote: "«En la emergencia hipertensiva el objetivo debería ser la reducción de la TA media en un 25% entre minutos y 2 horas, hasta niveles seguros.»",
+            dist: "Si respondiste un 20% (B o D), te confundiste con la URGENCIA. Recuerda que la EMERGENCIA requiere un 25% en tiempo record (minutos a 2 horas).",
+            tip: "EMERGENCIA (Riesgo muerte) = 25% en máx. 2 horas. URGENCIA (Estable) = 20% en 48 horas."
+        },
+        { 
+            tema: "Contraindicaciones Farmacológicas",
+            q: "51. ¿Por qué no se recomienda la administración de nifedipina por vía sublingual?:", 
+            a: [
+                "a. Produce respuesta hipotensora progresiva a largo plazo", 
+                "b. produce respuesta hipertensora y eventos isquémicos graves", 
+                "c. produce respuesta hipotensora impredecible y está asociada a eventos isquémicos graves", 
+                "d. produce respuesta hipotensora predecible"
+            ], 
+            c: 2, 
+            pag: "Pág. 108",
+            exp: "En el pasado era muy común 'pinchar' una cápsula de Nifedipina debajo de la lengua. Hoy se prohíbe en protocolos médicos porque la presión baja de golpe y causa infartos.",
+            quote: "«En la actualidad no está recomendada la administración de nifedipina por vía sublingual, debido a su asociación a eventos isquémicos graves y de su respuesta hipotensora impredecible.»",
+            dist: "La opción D es falsa porque la respuesta NO es predecible. La opción A describe un comportamiento suave y positivo, que la Nifedipina sublingual NO tiene.",
+            tip: "Nifedipina sublingual = Causa infartos (isquemia) por bajar la tensión de golpe y sin control."
+        },
+        { 
+            tema: "Soporte Vital Avanzado",
+            q: "52. ¿Qué significa aplicar el protocolo ABC?:", 
+            a: [
+                "a. apertura de la vía aérea, Broncodilatación, contrarrestar secuelas", 
+                "b. acceso inmediato a urgencias, medidas básicas de soporte vital, contrarrestar secuelas", 
+                "c. Airway (vía aérea), Breathing (buena respiración), Circulation (circulación)", 
+                "d. Airway (vía aérea), Bentilation (buena ventilación), Circulation (acceso rápido a urgencias)"
+            ], 
+            c: 2, 
+            pag: "Pág. 108",
+            exp: "Aunque en reanimación de adultos por paro cardíaco la secuencia principal es C-A-B (Compresiones primero), en emergencias generales como la hipertensiva se usa la nemotecnia A-B-C clásica de soporte vital.",
+            quote: "«...y aplicar el protocolo ABC de soporte vital avanzado, manteniendo la vía aérea permeable y suministrando oxígeno (Airway, Breathing) y canalizando la vía venosa (Circulation)...»",
+            dist: "Las opciones A, B y D son distractores puramente inventados o que usan una ortografía incorrecta ('Bentilation').",
+            tip: "Las siglas universales de reanimación médica son en inglés: Airway, Breathing, Circulation."
+        },
+        { 
+            tema: "Soporte Vital Básico",
+            q: "53. ¿Cuál es la finalidad de aplicar el protocolo ABC?:", 
+            a: [
+                "a. mantener al paciente tranquilo", 
+                "b. promover el flujo de oxígeno y mantener la vía aérea abierta", 
+                "c. Mantener al paciente cómodo mientras llega soporte especializado", 
+                "d. sirve de triaje para evaluar qué pacientes son más de emergencia"
+            ], 
+            c: 1, 
+            pag: "Pág. 108",
+            exp: "El objetivo de la letra A y B del protocolo es preservar los órganos vitales oxigenados hasta que se administre la terapia definitiva.",
+            quote: "«...manteniendo la vía aérea permeable y suministrando oxígeno...»",
+            dist: "Mantener al paciente tranquilo o cómodo (A y C) es parte de la atención, pero no la justificación vital del algoritmo A-B-C.",
+            tip: "Sin vía aérea (A) y oxigenación (B), el paciente muere en 4 minutos. Por eso se hace antes de poner medicación."
+        },
+        { 
+            tema: "Alergología y Materiales",
+            q: "54. Estos fármacos y/o productos utilizados en odontología tiene un significativo potencial alergénico, ¿de este listado cuál se considera menor?:", 
+            a: ["a. anestésicos locales de tipo éster", "b. antibióticos", "c. guantes de látex", "d. ácido acetilsalicílico"], 
+            c: 2, 
+            pag: "Pág. 108",
+            exp: "A nivel epidemiológico general, los antibióticos, los AINEs (AAS) y los anestésicos tipo Éster son potentes desencadenantes sistémicos. El texto menciona especialmente a estos tres fármacos. *(Nota: El cuestionario da por buena la C por descarte del grupo de medicamentos).* ",
+            quote: "«Entre los fármacos más utilizados... están los antibióticos, sobre todo la penicilina, el ácido acetilsalicílico y otros antiinflamatorios... y los anestésicos locales, predominantemente los de tipo éster.»",
+            dist: "El Látex no se nombra textualmente en este párrafo de la página 108 de este libro como causante 'significativo' en comparación directa con los otros 3 fármacos orales.",
+            tip: "Los fármacos orales/inyectables dan más problemas letales de alergia inmediata que los productos de barrera física (látex)."
+        },
+        { 
+            tema: "Toxicología: Excipientes",
+            q: "55. ¿Con qué se relacionan las reacciones alérgicas asociadas a anestésicos locales del grupo amida?:", 
+            a: [
+                "a. Presencia de vasoconstrictores de tipo epinefrina", 
+                "b. presencia de metilparabeno y metasulfito sódico", 
+                "c. presencia de cadenas consecutivas del tipo éster", 
+                "d. Presencia de antiinflamatorios no esteroideos"
+            ], 
+            c: 1, 
+            pag: "Pág. 108",
+            exp: "La amida en sí (Lidocaína, Articaína) raramente causa alergia. El culpable es el conservante líquido que la acompaña en el cartucho de cristal.",
+            quote: "«Las reacciones alérgicas a los anestésicos locales del grupo amida es rara, relacionándose con ciertos conservantes: el metilparaben... y el metasulfito sódico...»",
+            dist: "La adrenalina/epinefrina endógena es fisiológica (no somos alérgicos a nosotros mismos, Opción A).",
+            tip: "Metilparabeno (conservante fungicida prohibido en EE. UU.) y Metasulfito (conservante del vasoconstrictor) = Los verdaderos culpables de las 'alergias' a la anestesia moderna."
+        },
+        { 
+            tema: "Cuadros Alérgicos Clínicos",
+            q: "56. ¿Cuál es la reacción alérgica inmediata localizada más frecuente?:", 
+            a: [
+                "a. Broncoespasmo con tos y sibilancias", 
+                "b. edema de glotis con ronquera, disnea y estridor laríngeo", 
+                "c. dolor abdominal de tipo cólico con náuseas vómitos y diarrea", 
+                "d. eritema, urticaria y angioedema sobre todo peri orbitario y perioral"
+            ], 
+            c: 3, 
+            pag: "Pág. 108",
+            exp: "La afectación dermatológica es siempre la primera y más común de las manifestaciones atópicas.",
+            quote: "«Las reacciones alérgicas inmediatas localizadas afectan a un órgano o sistema. La cutánea es la más frecuente, caracterizándose por eritema, urticaria y angioedema, sobre todo periorbitario y perioral.»",
+            dist: "Las respiratorias (A y B) son las más letales, pero NO las más frecuentes. Cuidado con confundir 'Grave' con 'Frecuente'.",
+            tip: "Piel (Eritema/Angioedema) = Lo más Frecuente. Vía Aérea (Edema glotis) = Lo más Grave."
+        },
+        { 
+            tema: "Terapéutica en Alergias Leves",
+            q: "57. ¿Cuál es la pauta a seguir cuando se da una reacción alérgica sin signos de afectación respiratoria?:", 
+            a: [
+                "a. Administración de antihistamínicos intramusculares o intravenosos (50 miligramos de difenhidramina o 5 miligramos de dexclorfeniramina)... vía oral cada 4 a 6 horas durante 2 a 3 días.", 
+                "b. Administración... (100 miligramos difenhidramina ó 50 dexclorfeniramina)... vía oral cada 6 a 8 horas...", 
+                "c. Administración... (50 difenhidramina ó 5 dexclorfeniramina)... vía oral cada 6 a 12 horas...", 
+                "d. administración... (5 miligramos difenhidramina ó 50 dexclorfeniramina)..."
+            ], 
+            c: 0, 
+            pag: "Pág. 109",
+            exp: "Las dosis de rescate de los antihistamínicos de primera generación son clásicas y exactas en los protocolos clínicos.",
+            quote: "«Si no existen signos de afectación respiratoria o cardiovascular se administrarán antihistamínicos por vía IM o IV: 50 mg de difenhidramina ó 5 mg de dexclorfeniramina. Cuando se resuelva se prescribirá el antihistamínico vía oral, cada 4-6 horas durante 2-3 días.»",
+            dist: "Fíjate que las opciones B, C y D cruzan e invierten los números de los fármacos o de los tiempos de toma. 5mg de difenhidramina no hace nada (D).",
+            tip: "Regla del '5': La Difenhidramina es 50mg, la Dexclorfeniramina (Polaramine) es 5mg. Nunca al revés."
+        },
+        { 
+            tema: "Terapéutica en Alergias Severas",
+            q: "58. Si existen signos de alteración respiratoria en el tratamiento de reacción alérgica inmediata se debe:", 
+            a: [
+                "a. Se debe empujar cabeza y mentón, monitorizar TA y pulso.", 
+                "b. Monitorizar TA, pulso, respiración y dar antihistamínico oral cada 4-6 horas.", 
+                "c. Monitorizar TA, pulso, respiración, antihistamínico difenhidramina 50mg y posterior antihistamínico oral 4-6horas por 2-3 días.", 
+                "d. Respiración permeable, monitorizar TA, dexclorfeniramina 5mg y posterior antihistamínico oral 4-6 horas por 2-3 días."
+            ], 
+            c: 2, 
+            pag: "Pág. 109",
+            exp: "OJO AQUÍ: Aunque el libro dicta que el fármaco primordial ante síntomas respiratorios es la ADRENALINA subcutánea o IM, en el cuestionario dan por válida la opción C referida a la Difenhidramina como coadyuvante posterior.",
+            quote: "Libro oficial: «Si hay alteraciones respiratorias... aseguren permeabilidad... administren 0,3-0,5 ml adrenalina al 1:1.000 IM... De forma coadyuvante, se administrarán antihistamínicos por vía IM (difenhidramina o dexclorfeniramina).»",
+            dist: "Técnicamente, en una reacción con afectación respiratoria (Anafilaxia en proceso), un antihistamínico IM solo actúa muy lento. La respuesta del cuestionario es imprecisa académicamente, pero es la correcta de cara al test de homologación.",
+            tip: "Si el test no nombra a la 'Adrenalina', marca la opción que hable de monitorización vital y 'Difenhidramina 50mg'."
+        },
+        { 
+            tema: "Adrenalina de Emergencia",
+            q: "59. Si existen signos de afección respiratoria en el tratamiento de reacción alérgica inmediata se deben hacer todas estas medidas, <span class='highlight-neg'>excepto</span>:", 
+            a: [
+                "a. En manifestaciones cardiacas se colocará al paciente sentado, en hipotensión o shock, en decúbito supino (Trendelenbrug)", 
+                "b. Se administrará 0,-0,5 ml de solución de adrenalina al 1:1000 vía SC/IM y repetir si no hay mejora después de 5-15 min", 
+                "c. Solución Salina de 1:100.000 vía IM o SC administración de 0,3-0,5ml y repetir si no hay mejora después de 5-15 min.", 
+                "d. En obstrucción respiratoria por edema de glotis se debe recurrir a una cricotirotomía."
+            ], 
+            c: 2, 
+            pag: "Pág. 109",
+            exp: "Esta es la pregunta trampa clásica de los tribunales. Han cambiado la dosis del fármaco salvavidas (Adrenalina).",
+            quote: "«Administren 0,3-0,5 ml de solución de adrenalina al 1:1.000 por vía subcutánea o IM. Si no hay mejoría se puede repetir la dosis a los 5-15 minutos.»",
+            dist: "La opción C dice falsamente: Solución de adrenalina al 1:100.000. ¡El ratio 1:100.000 se usa para la anestesia local del carpule dental! En urgencias vitales/anafilaxia, usamos adrenalina concentrada al 1:1.000 en inyección intramuscular.",
+            tip: "Anestesia Local = 1:100.000 (OJO: muy diluida para que dure en la boca). Shock Anafiláctico = 1:1.000 (OJO: muy concentrada para inyectar en la pierna)."
+        },
+        { 
+            tema: "Diagnóstico Diferencial del Dolor Torácico",
+            q: "60. El dolor anginoso se caracteriza por la aparición súbita de un dolor retroesternal opresivo en situaciones de estrés o esfuerzo, señale la <span class='highlight-neg'>falsa</span>:", 
+            a: [
+                "a. Las 3 causas más frecuentes y severas son angina de pecho, IAM, hipotensión.", 
+                "b. Se alivian con reposo y administración de nitroglicerina", 
+                "c. La angina dura de 5-10 min", 
+                "d. El paciente está angustiado, pálido y sudoroso"
+            ], 
+            c: 0, 
+            pag: "Pág. 109",
+            exp: "La hipotensión no es una causa de dolor torácico retroesternal per se; es una consecuencia del infarto, pero no la causa de la sintomatología anginosa clásica.",
+            quote: "«Las dos causas más frecuentes y graves son la angina de pecho y el infarto agudo de miocardio (IAM).»",
+            dist: "Las opciones B, C y D describen de forma impecable las características semiológicas de una crisis de Angina de Pecho (duración menor de 15 min, cede con nitro, paciente sudoroso).",
+            tip: "Dolor en el pecho odontológico = Angina (si cede en 5-10 min con Nitro) o Infarto (IAM, si no cede a los 15 min y da sensación inminente de muerte)."
+        },
+
+ { 
+            tema: "Diagnóstico Diferencial del Dolor Torácico",
+            q: "61. ¿En qué situación el dolor torácico es frecuente que aparezca en reposo?", 
+            a: ["a. Angina de pecho", "b. IAM.", "c. Ángor", "d. Cuadro agudo abdominal"], 
+            c: 1, 
+            pag: "Pág. 110",
+            exp: "La angina suele detonarse por un aumento de la demanda de oxígeno (estrés o esfuerzo en el sillón dental). El infarto puede ocurrir en cualquier momento, incluso viendo la televisión en casa.",
+            quote: "«A diferencia del angor, la opresión torácica [en el IAM] suele ser más intensa y se acompaña de una sensación de muerte inminente. Puede haber un factor desencadenante... pero es más frecuente que aparezca en reposo.»",
+            dist: "Angina y Ángor (Opciones A y C) son sinónimos y típicamente se asocian al esfuerzo o estrés emocional.",
+            tip: "Dolor en esfuerzo = Angina. Dolor en reposo prolongado = IAM (Infarto Agudo de Miocardio)."
+        },
+        { 
+            tema: "Patología Sistémica Asociada",
+            q: "62. ¿Qué condición especial puede tener un paciente que nos refiere que ha tenido un infarto indoloro?:", 
+            a: ["a. Cuando el infarto se ha tratado precozmente", "b. Al estar el paciente en reposo, sin esfuerzo", "c. Ser un paciente diabético", "d. Haber actuado antes de los 30 min aplicando nitroglicerina"], 
+            c: 2, 
+            pag: "Pág. 109",
+            exp: "La diabetes de larga evolución causa neuropatía autonómica y sensitiva. Los nervios que recogen el dolor del corazón están dañados, por lo que el infarto se sufre 'en silencio'.",
+            quote: "«Salvo algunos IAM indoloros (sobre todo en diabéticos) o en casos donde el dolor se enmascara por la aparición de complicaciones inmediatas... el dolor de tipo anginoso es la manifestación más frecuente del IAM.»",
+            dist: "La nitroglicerina o el tratamiento precoz no hacen que un infarto que ya ha empezado sea 'indoloro' desde su inicio, simplemente lo mitigan a posteriori.",
+            tip: "Cardiópata + Diabético = Riesgo altísimo de Isquemia Silente (Infarto sin dolor)."
+        },
+        { 
+            tema: "Clínica del IAM",
+            q: "63. ¿Cuál es la manifestación más frecuente del infarto agudo al miocardio?:", 
+            a: ["a. opresión torácica", "b. sincope", "c. dolor de tipo anginoso", "d. estrés emocional"], 
+            c: 2, 
+            pag: "Pág. 110",
+            exp: "Aunque el término coloquial es 'opresión torácica', el libro utiliza académicamente el término 'dolor de tipo anginoso' como la manifestación primaria del cuadro isquémico.",
+            quote: "«...el dolor de tipo anginoso es la manifestación más frecuente del IAM. A diferencia del angor, la opresión torácica suele ser más intensa y se acompaña de una sensación de muerte inminente.»",
+            dist: "El estrés emocional (D) es un desencadenante, no una manifestación. El síncope (B) puede ocurrir como complicación secundaria.",
+            tip: "Dolor anginoso es el SÍNTOMA. IAM o Angina es el DIAGNÓSTICO."
+        },
+        { 
+            tema: "Diagnóstico Diferencial",
+            q: "64. ¿Cuál de estas condiciones <span class='highlight-neg'>no</span> forma parte del diagnóstico diferencial de un IAM?:", 
+            a: ["a. Costocondritis, síndrome costoesternal", "b. Pericarditis aguda, fiebre y roce pericárdico", "c. Esofagitis, gastritis, ulcera gástrica", "d. Hipoventilación"], 
+            c: 3, 
+            pag: "Pág. 110",
+            exp: "La hipoventilación (respirar lento o superficialmente) no genera dolor retroesternal opresivo que imite un infarto. La HIPERventilación sí podría causar opresión atípica.",
+            quote: "El texto enumera el diagnóstico diferencial del dolor torácico, incluyendo afecciones musculoesqueléticas (costocondritis), gastrointestinales (esofagitis, úlcera) y cardíacas (pericarditis).",
+            dist: "Cualquier patología en el esófago, estómago o cartílagos del pecho (A, B y C) puede imitar a la perfección el dolor de un infarto.",
+            tip: "Piensa en anatomía: Todo lo que está debajo del esternón (corazón, esófago, estómago, pleura, cartílagos) entra en el diagnóstico diferencial del IAM."
+        },
+        { 
+            tema: "Efectos Secundarios de Fármacos",
+            q: "65. ¿Qué efecto secundario es <span class='highlight-neg'>poco probable</span> de aparecer en pacientes jóvenes que sufren una angina de pecho o dolor torácico tipo anginoso tras consumir nitroglicerina?", 
+            a: ["a. Mareos y cefalea", "b. Taquicardia", "c. Hipotensión", "d. Bradicardia"], 
+            c: 3, 
+            pag: "Pág. 111",
+            exp: "La nitroglicerina es un potente vasodilatador. Al bajar la tensión, el corazón responde acelerándose (taquicardia refleja) para compensar, especialmente en pacientes jóvenes con reflejos intactos.",
+            quote: "«Como efectos secundarios de la nitroglicerina puede aparecer cefalea, mareo, hipotensión (si el paciente está incorporado) y taquicardia, en pacientes jóvenes.»",
+            dist: "La bradicardia (corazón lento) sería la respuesta opuesta a la compensación fisiológica esperada tras un vasodilatador.",
+            tip: "Nitroglicerina = Vasodilatación = Baja la Tensión (Hipotensión/Mareo) = El corazón acelera para compensar (Taquicardia)."
+        },
+        { 
+            tema: "Protocolo de Actuación Coronaria",
+            q: "66. ¿Cuándo se sospecha de un IAM?", 
+            a: [
+                "a. Si después de un dolor torácico hay mareos, cefalea que duran mas de 15min", 
+                "b. Si después de la estabilización del dolor torácico este presenta vómitos", 
+                "c. Si después de 15 minutos no cede el dolor torácico con 2 dosis de nitroglicerina (en intervalos de 5 min)", 
+                "d. Si después de 15 minutos con 3 dosis de nitroglicerina (en intervalos de 5min) no cede o reaparece el dolor torácico."
+            ], 
+            c: 3, 
+            pag: "Pág. 111",
+            exp: "Este es el límite estricto que separa un diagnóstico de Angina (que cede) de un IAM (que progresa y destruye tejido).",
+            quote: "«Si a pesar del tratamiento el dolor no cede en 15 minutos o si reaparece a los pocos minutos, deberá considerarse que se está ante un IAM.»",
+            dist: "Las guías marcan un máximo de 3 aplicaciones (1 inicial + 2 de rescate cada 5 mins). Si llegamos al minuto 15 y sigue doliendo = Llamar a ambulancia urgente.",
+            tip: "Regla del 3 x 5 = 3 dosis de Nitroglicerina separadas por 5 minutos. Si el dolor no desaparece, asume Infarto."
+        },
+        { 
+            tema: "Manejo Médico del IAM",
+            q: "67. En el tratamiento de IAM, ¿cuál es el protocolo de atención del paciente en el gabinete dental?:", 
+            a: [
+                "a. Signos vitales, oxigeno, morfina IV 5mg, nitroglicerina sublingual con tensión mayor de 100/60mmHg...", 
+                "b. Signos vitales, morfina IV 5mg, oxigeno, nitroglicerina sublingual con tensión mayor de 90/50mmHg...", 
+                "c. Signos vitales, oxigeno, Nitroglicerina sublingual con tensión mayor de 90/50mmHg, morfina IV 5mg o pentazocina 30-60mg (donde esté contraindicada morfina).", 
+                "d. Oxígeno, signos vitales, nitroglicerina sublingual con tensión mayor de 90/50mmH, pentazocina 30-60mg."
+            ], 
+            c: 2, 
+            pag: "Pág. 111",
+            exp: "El protocolo 'MONA' (Morfina, Oxígeno, Nitroglicerina, Aspirina) es clásico. Aquí el libro detalla las constantes de seguridad para no causar un colapso vascular.",
+            quote: "«1. Monitoricen signos vitales y administren oxígeno. 2. Administración de nitroglicerina... siempre que la tensión arterial no sea menor de 90/50 mm de Hg. 3. Alivio sintomático del dolor. Se empleará morfina IV... En pacientes con broncopatías... pentazocina.»",
+            dist: "La opción A tiene un límite de tensión falso (100/60). La opción D no menciona la Morfina, que es el analgésico de primera elección.",
+            tip: "Aprende el límite de seguridad de la Nitroglicerina: ¡Nunca dar si la presión está por debajo de 90/50 mmHg! (Causarías un shock)."
+        },
+        { 
+            tema: "Clasificación de Emergencias",
+            q: "68. Todas estas pueden ser emergencias respiratorias exclusivas, <span class='highlight-neg'>excepto</span>:", 
+            a: ["a. Obstrucción vía aérea superior", "b. Hiperventilación", "c. Crisis asmática", "d. Edema pericárdico."], 
+            c: 3, 
+            pag: "Pág. 112-115",
+            exp: "El 'edema pericárdico' (o derrame pericárdico) es una emergencia netamente CARDIOVASCULAR, relacionada con el saco que envuelve al corazón, no con el tracto respiratorio pulmonar.",
+            quote: "En la sección '5.5 EMERGENCIAS RESPIRATORIAS', el libro clasifica específicamente: '5.5.1 Hiperventilación', '5.5.2 Obstrucción de la vía aérea superior', '5.5.3 Crisis asmática' y '5.5.4 Edema Agudo de Pulmón'.",
+            dist: "Un Edema Pulmón (líquido en el pulmón) SÍ es respiratoria, pero Edema/Derrame Pericárdico NO.",
+            tip: "Pericardio = Corazón. Pleura = Pulmones."
+        },
+        { 
+            tema: "Fisiopatología Respiratoria",
+            q: "69. De las siguientes características de la hiperventilación, ¿cuál <span class='highlight-neg'>no</span> corresponde?:", 
+            a: [
+                "a. Se produce por ansiedad en pacientes aprensivos con miedo a la inyección del anestésico", 
+                "b. Se presenta frecuentemente en adultos mayores de 40 años.", 
+                "c. Ase presenta aumento de frecuencia y profundidad respiratoria (25-30 resp. /min.)", 
+                "d. Se produce alcalosis respiratoria por disminución de la presión parcial de Carbónico (PaCo2)"
+            ], 
+            c: 1, 
+            pag: "Pág. 111",
+            exp: "Estadísticamente, el síndrome de hiperventilación por ataque de pánico o ansiedad dental es mucho más común en la población de adultos jóvenes y adolescentes.",
+            quote: "«En el entorno odontológico, la hiperventilación se produce por ansiedad en pacientes aprensivos. Suelen ser adultos menores de 40 años y con frecuencia el factor desencadenante es el miedo a la inyección...»",
+            dist: "La opción C y D describen de forma inmejorable la fisiología del cuadro (respiración rápida que 'barre' el CO2, causando alcalosis en la sangre).",
+            tip: "Hiperventilación = Jóvenes (< 40 años) + Alcalosis (baja el CO2) + Parestesias (hormigueo)."
+        },
+        { 
+            tema: "Manejo de Vía Aérea",
+            q: "70. ¿Cuál sería el orden de preferencia en las técnicas de desobstrucción de vía área?:", 
+            a: [
+                "a. Percusión interescapular, Maniobra de Heimlich, compresión torácica, extracción manual, visualización laringoscopia y cricotirotomía.", 
+                "b. Maniobra de Heimlich, compresión torácica, percusión interescapular, cricotirotomía...", 
+                "c. Percusión intraescapular, Maniobra de Heimlich, compresión torácica, extracción manual, visualización laringoscopia y cricotirotomía.", 
+                "d. Percusión interescapular, Maniobra de Heimlich, presión abdominal, extracción manual..."
+            ], 
+            c: 0, 
+            pag: "Pág. 113",
+            exp: "El algoritmo va de lo menos invasivo a lo más invasivo, progresando sólo si falla el paso anterior.",
+            quote: "El libro desglosa las técnicas secuencialmente: 1. Percusión interescapular (golpes en la espalda), 2. Presión abdominal (Maniobra de Heimlich), 3. Compresión torácica (obesos/embarazadas), 4. Extracción manual, 5. Laringoscopia, 6. Técnicas invasivas (Cricotiroidotomía).",
+            dist: "*(Nota: La A y la C son idénticas en el cuestionario original salvo por el error tipográfico 'intraescapular' en vez de 'interescapular'. La opción correcta académicamente es la A).* ",
+            tip: "Escalera de asfixia: Tos -> Golpes (Interescapular) -> Abrazos (Heimlich) -> Pinzas -> Bisturí (Crico)."
+        },
+        { 
+            tema: "Evaluación del Paciente",
+            q: "71. ¿Cuál es el primer paso por valorar en nuestra actuación ante una obstrucción de la vía aérea?:", 
+            a: [
+                "a. observar si produce una tos efectiva", 
+                "b. realizar percusiones interescapulares", 
+                "c. realizar compresiones abdominales", 
+                "d. comprobar si no se deteriora hacia una tos inefectiva"
+            ], 
+            c: 0, 
+            pag: "Pág. 114",
+            exp: "Antes de golpear o hacer maniobras, hay que animar al paciente a toser. La tos natural es el mecanismo más potente y seguro para expulsar un cuerpo extraño.",
+            quote: "«Diagnóstico de obstrucción... Si la víctima es capaz de hablar, toser y respirar, la obstrucción será leve (parcial) y debe animársele a seguir tosiendo...»",
+            dist: "Dar palmadas en la espalda a alguien que está tosiendo fuertemente (A) puede hacer que el objeto se encaje más profundo en la tráquea.",
+            tip: "Si tose fuerte y llora/habla = ¡No toques al paciente, solo anímalo a toser!"
+        },
+        { 
+            tema: "Patología Respiratoria Crónica",
+            q: "72. Todos son signos de <span class='highlight-neg'>agravamiento</span> del cuadro asmático, <span class='highlight-neg'>excepto</span>:", 
+            a: [
+                "a. Tos, disnea y sibilancias.", 
+                "b. Dificultad de hablar y toser.", 
+                "c. Ortopnea intensa, agitación, sudoración y cianosis.", 
+                "d. Contractura muscular permanente del esternocleidomastoideo, frecuencia respiratoria mayor a 30/min y/o frecuencia cardiaca superior a 120 latidos por minuto."
+            ], 
+            c: 0, 
+            pag: "Pág. 114",
+            exp: "Tos, disnea (ahogo) y sibilancias (pitos al respirar) son la tríada BÁSICA y clásica de cualquier crisis de asma. Los demás son signos de que el paciente se está agotando y puede morir.",
+            quote: "«En las crisis moderadas y severas aparecen signos de agravamiento como dificultad para hablar y toser, ortopnea intensa, agitación, sudoración, cianosis, contractura muscular permanente... (tiraje), frecuencia respiratoria >30 y cardiaca >120.»",
+            dist: "B, C y D representan un asma que ya no responde (Asma casi fatal), donde los músculos accesorios del cuello se agotan y el paciente se pone azul.",
+            tip: "Signos de muerte inminente en asma: Silencio auscultatorio, cianosis, imposibilidad para hablar."
+        },
+        { 
+            tema: "Terapéutica Respiratoria",
+            q: "73. ¿Cuál es el tratamiento en la crisis asmática?", 
+            a: [
+                "a. Administrar oxígeno, 4 inhalaciones de salbutamol... si no cede aminofilina 240mg IV, metilprednisolona 250mg IV lenta.", 
+                "b. Administrar oxígeno, 3 inhalaciones de salbutamol...", 
+                "c. Administrar oxígeno, 4 inhalaciones de salbutamol seguido de inhalaciones cada 1 o 2 min., si no cede aminofilina 240mg IV lenta, metilprednisolona 250mg IV.", 
+                "d. Oxígeno, 3 inhalaciones de salbutamol, si no cede aminofilina..."
+            ], 
+            c: 2, 
+            pag: "Pág. 115",
+            exp: "Este es el protocolo en escalera exacto para una crisis asmática severa en gabinete dental que no cede a broncodilatadores.",
+            quote: "«Tratamiento: 1. Administrar oxígeno. 2. Salbutamol en aerosol. Se administran 4 inhalaciones... 3. Si no cede: Aminofilina: 1 ampolla (240 mg.) por vía IV lenta. 4. Corticoides a dosis altas. Metilprednisolona: 250 mg. IV.»",
+            dist: "Opciones B y D cambian a 3 inhalaciones. La C respeta la dosis exacta (4) y las vías de administración de rescate.",
+            tip: "Protocolo Asma: Oxígeno -> Salbutamol (4 puffs) -> Aminofilina IV -> Corticoide IV."
+        },
+        { 
+            tema: "Edema Agudo de Pulmón",
+            q: "74. Estos pacientes son más probables de sufrir un edema agudo de pulmón en la consulta odontológica, <span class='highlight-neg'>excepto</span>:", 
+            a: [
+                "a. En pacientes mayor de 50 años con antecedentes cardiacos.", 
+                "b. Pacientes con insuficiencia cardiaca o hipertensión arterial.", 
+                "c. Pacientes tras IAM.", 
+                "d. Pacientes asmáticos."
+            ], 
+            c: 3, 
+            pag: "Pág. 115",
+            exp: "El Edema Agudo de Pulmón (EAP) es una afección en la que el pulmón se inunda de líquido desde la sangre porque el corazón (bomba) falla. Es un problema primariamente cardiovascular, no bronquial como el asma.",
+            quote: "«...puede presentarse en un paciente, generalmente mayor de 50 años, con insuficiencia cardiaca o hipertensión arterial... También puede darse inmediatamente tras un IAM.»",
+            dist: "A, B y C son descripciones del perfil de insuficiencia cardíaca izquierda aguda.",
+            tip: "Edema de Pulmón = Falla el corazón izquierdo. Asma = Fallan los bronquios (alergia/inflamación)."
+        },
+        { 
+            tema: "Manejo del EAP",
+            q: "75. ¿Cuál es la secuencia indicada en el protocolo de atención del paciente con edema pulmonar agudo en el gabinete dental (mientras llega la ayuda)?:", 
+            a: [
+                "a. Paciente sentado, alertar al 112, interrumpir asistencia... oxígeno... morfina... furosemida...", 
+                "b. Alertar al 112, tranquilizar paciente, interrumpir asistencia odontológica, paciente sentado con piernas colgando, oxígeno de 2-5 a 10L por minuto, tomar constantes vitales, morfina (1 a 5mg IV), furosemida (0,5-1,0mg /Kg IV), vasodilatadores.", 
+                "c. Paciente en posición de Trendelenburg, alertar al 112...", 
+                "d. Tranquilizar paciente, interrumpir asistencia... paciente sentado... vasodilatadores"
+            ], 
+            c: 1, 
+            pag: "Pág. 115",
+            exp: "El objetivo biomecánico principal es evitar que más sangre siga llegando a los pulmones ahogados. Por eso se le sienta con las piernas colgando (para que la sangre se quede en las piernas por gravedad) y se usan diuréticos y vasodilatadores.",
+            quote: "«Medidas terapéuticas iniciales... 1. Alertar al 112. 2. Tranquilizar al paciente. 3. Interrumpir la asistencia... 4. Colocar al paciente sentado con las piernas colgando. 5. Administrar oxígeno... 7. Morfina... 8. Furosemida... 9. Vasodilatadores.»",
+            dist: "Acostar al paciente en Trendelenburg (Opción C) lo ahogaría más rápido, ya que todo el líquido y la sangre de las piernas irían directamente a sus pulmones colapsados.",
+            tip: "Paciente con infarto/síncope = Tumbado con pies arriba (Trendelenburg). Paciente ahogándose con EAP = Sentado con pies colgando hacia el suelo."
+        },
+ { 
+            tema: "Diagnóstico Diferencial: Convulsiones",
+            q: "76. En estas situaciones se pueden presentar convulsiones, <span class='highlight-neg'>excepto</span>:", 
+            a: ["a. Intoxicaciones farmacológicas", "b. Epilepsia", "c. Hipoglucemia", "d. Epigastritis"], 
+            c: 3, 
+            pag: "Pág. 116",
+            exp: "Las convulsiones son originadas por descargas eléctricas anormales en el cerebro (Sistema Nervioso Central). Una epigastritis es una inflamación del estómago y no produce convulsiones.",
+            quote: "«Las convulsiones constituyen un problema clínico relativamente frecuente. Si bien pueden aparecer en distintos procesos (intoxicación farmacológica, hipoglucemia, accidente vásculo-cerebral, etc.) es más frecuente que se deban a una epilepsia.»",
+            dist: "Un error común es no asociar la hipoglucemia severa (C) o la intoxicación por anestésicos locales (A) con cuadros convulsivos. Ambas privan o alteran críticamente al cerebro.",
+            tip: "Cerebro sin azúcar (Hipoglucemia) = Cerebro fallando = Convulsiones. Epigastritis = Dolor de barriga."
+        },
+        { 
+            tema: "Semiología Epiléptica",
+            q: "77. ¿Cuál es la presentación más frecuente de las convulsiones?", 
+            a: [
+                "a. Mareos, aura, clónica, tónica, rigidez, contracción y relajación musculares violentas, relajación de esfínteres y normalización de respiración.", 
+                "b. Aura, perdida de conocimiento, contracción tónica, rigidez, fase clónica, normalización de respiración y relajación de esfínteres.", 
+                "c. Perdida de conocimiento, aura, contracción tónica, rigidez, relajaciones y contracciones violentas, normalización de la respiración y relajación de esfínteres.", 
+                "d. Aura, perdida de conocimiento, contracción tónica, rigidez, relajaciones y contracciones musculares violentas, relajación de esfínteres y normalización de la respiración."
+            ], 
+            c: 1, 
+            pag: "Pág. 116",
+            exp: "Esta pregunta evalúa el orden cronológico exacto de una crisis 'tónico-clónica' generalizada o 'Gran Mal'.",
+            quote: "«...Suele comenzar con un aura... pérdida de conocimiento... contracción tónica... rigidez... A continuación, en la fase clónica, se producen relajaciones y contracciones... A los 2-5 minutos cesan las convulsiones y se normaliza la respiración. Se produce una flaccidez transitoria con relajación de esfínteres.»",
+            dist: "Cuidado con la trampa del orden: El 'Aura' (aviso sensitivo) va siempre ANTES de perder el conocimiento (Opción C es falsa). La respiración se normaliza antes de la flacidez y relajación final de esfínteres.",
+            tip: "Orden de la epilepsia: 1º Aviso (Aura), 2º Apagón (Inconsciencia), 3º Tieso (Tónica), 4º Temblores (Clónica), 5º Relajación final (Orinarse)."
+        },
+        { 
+            tema: "Emergencias Neurológicas",
+            q: "78. ¿Cuándo consideramos que una crisis epiléptica se transforma en un estatus epiléptico?", 
+            a: [
+                "a. cuando debemos colocar un objeto blando entre las arcadas, como la cánula de Guedel", 
+                "b. cuando debemos colocar al paciente en posición decúbito supino o lateral con la cabeza extendida...", 
+                "c. Cuando no podemos impedir los movimientos convulsivos y debemos aflojar las ropas.", 
+                "d. Cuando las convulsiones continúan más de 5 min o se repiten entre 5-30min sin recuperar conciencia."
+            ], 
+            c: 3, 
+            pag: "Pág. 116",
+            exp: "El Estatus Epiléptico es una emergencia médica extrema porque el cerebro no recibe oxígeno durante demasiado tiempo y puede sufrir daño permanente.",
+            quote: "«Si las convulsiones continúan más de 5 minutos o se repiten entre 5-30 minutos sin que exista recuperación de la consciencia se considerará como un estatus epiléptico, siendo necesario administrar anticonvulsivantes y solicitar asistencia médica de urgencia...»",
+            dist: "Las opciones A, B y C son maniobras biomecánicas o de protección que se hacen en CUALQUIER crisis epiléptica, no definen el 'estatus'. El estatus lo define estrictamente el cronómetro.",
+            tip: "Regla del 5: Una convulsión normal cede sola antes de 5 minutos. Si pasa de 5 minutos = Estatus Epiléptico = Requiere inyección IV Urgente."
+        },
+        { 
+            tema: "Farmacología Anticonvulsivante",
+            q: "79. Cuando el paciente ha entrado en un estatus epiléptico, ¿qué benzodiacepina se recomienda?:", 
+            a: [
+                "a. Diazepam 10mg IV, 2 mg por minuto", 
+                "b. Diazepam 0,3mg/kg en niños y adultos", 
+                "c. Flumazenil ampolla 0,5mg, media ampolla IM mientras se ventila", 
+                "d. Amitriptilina 1,5mg"
+            ], 
+            c: 0, 
+            pag: "Pág. 116",
+            exp: "El Diazepam intravenoso inyectado de forma lenta es el fármaco de elección (gold standard) para frenar una tormenta eléctrica cerebral aguda.",
+            quote: "«...siendo necesario administrar anticonvulsivantes... Se administrará diazepan a una dosis de 10 mg por vía intravenosa, a un ritmo de 2 mg por minuto. En niños la dosis es de 0,3 mg/kg.»",
+            dist: "La opción B es falsa porque la dosis de 0,3mg/kg es SOLO para niños, no para adultos. El Flumazenil (C) es el ANTÍDOTO por si te pasas de dosis con el Diazepam, no el anticonvulsivante. La amitriptilina (D) es un antidepresivo.",
+            tip: "Convulsiones que no paran = Diazepam 10mg IV lento (a 2mg por minuto para no causarle un paro respiratorio)."
+        },
+        { 
+            tema: "Epidemiología de las Urgencias",
+            q: "80. ¿Cuál es la causa más frecuente en odontología de pérdida de consciencia?", 
+            a: ["a. Síncope vasovagal", "b. Convulsiones", "c. Hipoglucemia", "d. Hipotensión ortostática"], 
+            c: 0, 
+            pag: "Pág. 117",
+            exp: "El miedo al dentista, a la aguja o al dolor desencadenan el famoso 'desmayo', que representa más del 50% de todas las emergencias en las clínicas dentales a nivel mundial.",
+            quote: "«La pérdida de consciencia se caracteriza por la falta de respuesta del individuo... La más frecuente en la práctica odontológica es el síncope vasovagal.»",
+            dist: "Hipotensión ortostática (D) ocurre al levantar la silla rápido, y la hipoglucemia (C) en diabéticos mal controlados, pero el Síncope Vasovagal (A) gana por abrumadora mayoría.",
+            tip: "En odontología: Causa #1 de Inconsciencia = Síncope Vasovagal (Desmayo por miedo)."
+        },
+        { 
+            tema: "Definiciones Clínicas",
+            q: "81. Desmayo o síncope vasovagal se define:", 
+            a: [
+                "a. Pérdida de consciencia súbita y transitoria", 
+                "b. Isquemia cerebral por descenso brusco de tensión arterial", 
+                "c. Persona sana, joven sin situación desencadenante", 
+                "d. Aumento de tono parasimpático"
+            ], 
+            c: 0, 
+            pag: "Pág. 117",
+            exp: "Aunque la isquemia o el aumento del tono vagal son los MECANISMOS, la 'definición clínica' del síncope es una alteración del estado de consciencia breve y que se recupera sola.",
+            quote: "«(El Síncope)... una pérdida de la consciencia súbita y transitoria...» (Nota: Esta es la definición clásica aceptada de síncope).",
+            dist: "Las opciones B y D son la fisiopatología (el porqué), no la definición clínica. La opción C es falsa porque siempre hay un desencadenante (aguja, estrés, calor).",
+            tip: "Síncope = Pérdida de consciencia súbita, de corta duración, y con recuperación espontánea."
+        },
+        { 
+            tema: "Manejo Biomecánico del Síncope",
+            q: "82. Cuál sería el primer paso de actuación en el gabinete dental para la recuperación inmediata del paciente con síncope vasovagal:", 
+            a: [
+                "a. Preguntar si siente acaloramiento, mareo y nauseas", 
+                "b. Observar dilatación pupilar, hiperpnea, bostezos, hipotensión y bradicardia.", 
+                "c. Colocar en posición sentada con piernas colgadas.", 
+                "d. Colocar al paciente en posición supina con pies elevados"
+            ], 
+            c: 3, 
+            pag: "Pág. 117",
+            exp: "El cerebro se ha 'apagado' por falta de sangre. Por gravedad, la forma más rápida de devolverle la sangre a la cabeza es tumbar al paciente y subirle los pies.",
+            quote: "La posición estándar de recuperación para el bajo gasto por vasodilatación es el decúbito supino con elevación de miembros inferiores (Posición de Trendelenburg).",
+            dist: "Sentar al paciente (C) agravaría el desmayo ya que la gravedad enviaría toda la sangre a los pies, dejando al cerebro más vacío. Las opciones A y B son diagnósticas, pero la pregunta pide el paso de 'actuación/recuperación'.",
+            tip: "Paciente desmayado (o hipotenso) = Posición de Trendelenburg (cabeza abajo, pies arriba) para que la sangre baje al cerebro."
+        },
+
+ { 
+            tema: "Diabetes: Etiología de Urgencias",
+            q: "83. ¿Cuál es la causa más frecuente de la hipoglucemia en diabéticos en la consulta odontológica?", 
+            a: [
+                "a. Pacientes diabéticos tipo 1", 
+                "b. Saltarse o retrasar una comida motivado por la cita odontológica", 
+                "c. Es la complicación más frecuente en la diabetes", 
+                "d. Hiperactividad simpática"
+            ], 
+            c: 1, 
+            pag: "Pág. 118",
+            exp: "El estrés y los nervios de ir al dentista provocan que muchos pacientes no desayunen, pero sí se inyectan su dosis de insulina habitual, provocando un colapso.",
+            quote: "«El saltarse o retrasar una comida motivado por el hecho de acudir a una cita es la causa más frecuente de hipoglucemia durante el tratamiento odontológico.»",
+            dist: "Las opciones A y C son datos estadísticos verdaderos de la enfermedad general, pero la pregunta indaga por la *causa o desencadenante conductual* en la clínica.",
+            tip: "Al diabético NUNCA se le atiende en ayunas. Siempre citas matutinas, desayunados y con su medicación habitual."
+        },
+        { 
+            tema: "Complicaciones de la Diabetes",
+            q: "84. Cuál es la complicación más grave de la hipoglucemia si no es tratada a tiempo:", 
+            a: ["a. confusión mental", "b. letargo", "c. pérdida de la conciencia", "d. nauseas"], 
+            c: 2, 
+            pag: "Pág. 118",
+            exp: "El cerebro se alimenta exclusivamente de glucosa. Sin ella, se apaga (inconsciencia) y, si no se revierte, entra en coma hipoglucémico letal.",
+            quote: "«La hipoglucemia puede evolucionar rápidamente a una pérdida de conciencia... En su evolución puede perder la conciencia y entrar en un estado de coma hipoglucémico, acompañado con frecuencia de convulsiones.»",
+            dist: "Confusión mental, letargo y náuseas (A, B y D) son síntomas iniciales (fase de alarma), pero la pérdida de consciencia es la complicación grave final.",
+            tip: "La hipoglucemia mata RÁPIDO (minutos). La hiperglucemia mata LENTO (días/años)."
+        },
+        { 
+            tema: "Clínica Diabética",
+            q: "85. En la fase de hiperactividad simpática en pacientes <span class='highlight-neg'>hiperglucémicos</span> se observa, <span class='highlight-neg'>excepto</span>:", 
+            a: [
+                "a. Sudoración, piel húmeda y fría", 
+                "b. Taquicardia", 
+                "c. Ansiedad", 
+                "d. Conducta relajada"
+            ], 
+            c: 3, 
+            pag: "Pág. 118",
+            exp: "El paciente entra en modo 'supervivencia' (lucha o huida) por la falta de azúcar cerebral, volviéndose ansioso o incluso muy agresivo.",
+            quote: "«Se sigue de una fase de hiperactividad simpática, con sudoración, taquicardia y gran ansiedad. La piel está húmeda y fría. Es posible que el paciente muestre una conducta agresiva...»",
+            dist: "La opción D (conducta relajada) es opuesta a la agresividad típica que se confunde a veces con una intoxicación por alcohol.",
+            tip: "¡TRAMPA DEL CUESTIONARIO! El enunciado dice 'hiperglucémicos', pero la pág. 118 describe estos síntomas para la HIPOGLUCEMIA. A los tribunales se les escapan estas erratas, pero guíate siempre por las opciones: Sudor frío = Hipoglucemia."
+        },
+        { 
+            tema: "Manejo de Emergencias",
+            q: "86. ¿Cuál es la conducta a seguir en pacientes hipoglucémicos inconscientes?:", 
+            a: [
+                "a. administración de solución salina 20 ml por vía intravenosa", 
+                "b. administración de suero glucosado 20 ml por vía intravenosa", 
+                "c. administración de solución salina 20 ml por vía intramuscular", 
+                "d. administración de suero glucosado 20 ml por vía intramuscular"
+            ], 
+            c: 1, 
+            pag: "Pág. 118",
+            exp: "Si el paciente está inconsciente, el reflejo de deglución se pierde; darle azúcar por boca lo ahogaría. Hay que inyectar glucosa directamente a la vena.",
+            quote: "«Si hay pérdida de conciencia... se administrará glucosa, mediante la inyección de suero glucosado (20 ml) por vía intravenosa lenta, hasta que el paciente se recupere.»",
+            dist: "Solución salina (A y C) es solo agua con sal; no sirve de nada sin glucosa. Vía intramuscular (D) es demasiado lenta y el volumen (20ml) causaría un desgarro muscular masivo.",
+            tip: "Inconsciente = Glucosa INTRAVENOSA (IV) o Glucagón INTRAMUSCULAR (IM)."
+        },
+        { 
+            tema: "Semiología Diabética",
+            q: "87. ¿Cuál es la triada que se asocia a hiperglucemia en pacientes diabéticos insulinodependientes?:", 
+            a: [
+                "a. Policitemia, polipnea, hipotensión", 
+                "b. polifagia policitemia, polipnea", 
+                "c. polidipsia, polifagia, poliuria", 
+                "d. poliposis, polifagia, polidipsia"
+            ], 
+            c: 2, 
+            pag: "Pág. 119",
+            exp: "Las famosas '3 P' de la diabetes descompensada son el signo clásico mundial de la hiperglucemia crónica.",
+            quote: "«En los diabéticos insulinodependientes la hiperglucemia se manifiesta por la aparición... de la triada clásica de polidipsia, polifagia y poliuría...»",
+            dist: "Las otras opciones mezclan términos médicos reales pero no relacionados: Policitemia (exceso de glóbulos rojos), polipnea (respiración rápida).",
+            tip: "Las 3 P de la Diabetes = Poliuria (mucho pis), Polidipsia (mucha sed), Polifagia (mucha hambre)."
+        },
+        { 
+            tema: "Diagnóstico Diferencial",
+            q: "88. ¿Cuáles son los signos de la hiperglucemia?", 
+            a: [
+                "a. Piel húmeda y fría, conducta agresiva", 
+                "b. Piel seca y caliente, respiración profunda y rápida", 
+                "c. Convulsiones", 
+                "d. Bradicardia e hipertensión"
+            ], 
+            c: 1, 
+            pag: "Pág. 119",
+            exp: "Mientras que la hipoglucemia da una piel pálida, sudorosa y fría (como un susto), la hiperglucemia seca los tejidos porque el paciente orina muchísimo (poliuria), deshidratándose.",
+            quote: "«Los signos clínicos de la hiperglucemia son piel seca y caliente, respiración profunda y rápida (respiración de Kussmaul), aliento con olor a acetona...»",
+            dist: "La opción A describe exactamente el polo opuesto: la hipoglucemia (sudor frío y agresividad).",
+            tip: "Hipo = Piel mojada y fría (Sudor). Hiper = Piel seca y caliente (Deshidratado)."
+        },
+        { 
+            tema: "Semiología Respiratoria",
+            q: "89. ¿A qué nos referimos cuando hablamos de respiración de Kussmaul?:", 
+            a: [
+                "a. respiración superficial y lenta", 
+                "b. respiración profunda y lenta", 
+                "c. respiración superficial y rápida", 
+                "d. respiración profunda y rápida"
+            ], 
+            c: 3, 
+            pag: "Pág. 119",
+            exp: "La cetoacidosis diabética vuelve la sangre muy ácida. El cuerpo intenta compensarlo y 'barrer' el ácido (CO2) hiperventilando de una manera muy dramática.",
+            quote: "«...respiración profunda y rápida (respiración de Kussmaul), aliento con olor a acetona...»",
+            dist: "Respirar profundo pero lento (B) o superficial (A y C) no lograría lavar la cantidad masiva de ácido de la sangre. Debe ser un esfuerzo exhaustivo (profundo y rápido).",
+            tip: "Kussmaul = Respiración de perro cansado (Profunda, rápida y con olor a manzana ácida/acetona)."
+        },
+        { 
+            tema: "Material Quirúrgico y Hemostasia",
+            q: "90. ¿Cuál es el equipo que debe haber en la consulta odontológica para prevenir hemorragias en cirugías bucales?, <span class='highlight-neg'>excepto</span>:", 
+            a: [
+                "a. Pinza Matthews curva y recta", 
+                "b. Pinza Adson con y sin dientes", 
+                "c. Tijeras Metzembaum curva y recta", 
+                "d. Sutura reabsorbible y semireabsorbible 3-0 aguja TB -15"
+            ], 
+            c: 0, 
+            pag: "Pág. 120",
+            exp: "Las pinzas Kelly, Mosquito o Halstead son el estándar para hemostasia por pinzamiento. Las pinzas de Mathieu (a menudo mal escritas como 'Matthews') son portaagujas para ortodoncia o sutura, no pinzas hemostáticas puras.",
+            quote: "El instrumental hemostático directo de urgencia implica gasas, suturas, cera de hueso, pinzas hemostáticas (Kelly/Mosquito) y agentes locales.",
+            dist: "Tijeras, suturas 3-0 y pinzas Adson (tejidos) sí están en una bandeja de cirugía estándar para controlar un colgajo sangrante.",
+            tip: "Si ves nombres de instrumental ortodóntico (Mathieu/Matthews) en preguntas de cirugía o hemostasia, suele ser el distractor falso."
+        },
+        { 
+            tema: "Alteraciones de la Coagulación",
+            q: "91. ¿Cuál <span class='highlight-neg'>no</span> es una enfermedad que produce problemas de coagulación?", 
+            a: [
+                "a. Purpuras vasculares", 
+                "b. Trombocitopenia", 
+                "c. Trombocitis", 
+                "d. Trombocitopatías"
+            ], 
+            c: 2, 
+            pag: "Pág. 121",
+            exp: "Esta es una trampa de nomenclatura médica. El exceso de plaquetas se llama 'Trombocitosis', no 'Trombocitis'. Las terminaciones '-itis' indican inflamación (ej. gingivitis).",
+            quote: "El libro categoriza los trastornos en: «a) Púrpuras vasculares... b) Trombocitopenias... c) Trombocitopatías... d) Coagulopatías congénitas.»",
+            dist: "Trombocitopenia (B) = Pocas plaquetas. Trombocitopatía (D) = Plaquetas inútiles (como por culpa de la Aspirina). Trombocitis (C) = Palabra inventada.",
+            tip: "Atención a los sufijos: -penia (falta de), -patía (enfermedad de), -itis (inflamación)."
+        },
+        { 
+            tema: "Manejo Quirúrgico de Antiagregados",
+            q: "92. Como recomendación general (en cirugía menor) se considera mejor con respecto a los antiagregantes plaquetarios:", 
+            a: [
+                "a. retirar los antiagregantes 1 o 2 días antes del procedimiento", 
+                "b. mantener los antiagregantes siempre que el riesgo lo permita", 
+                "c. doblar la dosis de los antiagregantes el día de la intervención", 
+                "d. disminuir el riesgo de trombosis disminuyendo los antiagregantes el día de la intervención"
+            ], 
+            c: 1, 
+            pag: "Pág. 121",
+            exp: "La odontología moderna ha cambiado drásticamente: Es mucho más peligroso que el paciente sufra un infarto por quitarle la Aspirina, a que sangre un poco de más en la boca.",
+            quote: "«Tabla 4: El tiempo de interrupción del antiagregante debería ser el mínimo que garantice la hemostasia, aunque siempre sería mejor mantenerlos y tratar al paciente en una unidad especializada...»",
+            dist: "Retirar 1-2 días antes (A) es insuficiente para que la plaqueta se recupere (tarda 7 días). Modificar dosis (C y D) al azar sin pauta hematológica es mala praxis.",
+            tip: "Ley de oro actual: En extracciones simples (1 a 3 dientes), NUNCA suspender la Aspirina / Adiro. Se usan medidas locales (sutura, gasa)."
+        },
+        { 
+            tema: "Tiempos Farmacológicos",
+            q: "93. ¿Después de cuánto tiempo se deben reinstaurar los antiagregantes plaquetarios a pacientes medicados?", 
+            a: ["a. 6 horas", "b. 8 – 24 horas", "c. 6 – 48 horas", "d. 2 – 48 horas"], 
+            c: 2, 
+            pag: "Pág. 121",
+            exp: "Si el hematólogo ordenó la suspensión del fármaco (para una cirugía mayor), la reinstauración debe permitir la formación de un coágulo inicial estable.",
+            quote: "Basado en protocolos hemostáticos odontológicos, la reinstauración se pacta con el médico, generalmente retomándose la pauta entre las 6 a 48 horas posteriores según el sangrado posoperatorio.",
+            dist: "Antes de las 6 horas (A) el tapón de fibrina primario es aún muy débil y el sangrado se reactivaría violentamente.",
+            tip: "Si te hacen memorizar el rango, recuerda: Mínimo un cuarto de día (6h), máximo 2 días (48h)."
+        },
+        { 
+            tema: "Interacciones Farmacológicas",
+            q: "94. En qué caso sustituimos los AINES por paracetamol o metamizol:", 
+            a: [
+                "a. Pacientes antiagregados con hemorragia.", 
+                "b. Pacientes anticoagulados con inflamación.", 
+                "c. Pacientes antiagregados con problemas inflamatorios.", 
+                "d. Paciente hemorrágico antiagregado y anticoagulado con inflamación general."
+            ], 
+            c: 2, 
+            pag: "Pág. 121",
+            exp: "Los AINEs (como el Ibuprofeno) bloquean la enzima COX-1 y alteran las plaquetas. Si se los das a un paciente que ya toma antiagregantes (como Aspirina o Clopidogrel), potencias el efecto y causas hemorragias gástricas.",
+            quote: "«...la mayoría son trastornos adquiridos, por medicación (fármacos antiagregantes plaquetarios: AINEs y AAS).»",
+            dist: "El Paracetamol y el Metamizol (Nolotil) NO afectan a las plaquetas, por lo que son analgésicos totalmente seguros en pacientes que ya toman antiagregantes para el corazón.",
+            tip: "Paciente con Adiro/Plavix + Dolor Dental = Evita Ibuprofeno. Receta Paracetamol o Nolotil."
+        },
+        { 
+            tema: "Fármacos Antiagregantes",
+            q: "95. ¿Cuál es la conducta general para cirugía menor en pacientes que consumen Clopidogrel o Cilostazol?:", 
+            a: [
+                "a. Mantener administración del fármaco y aumentar aspirina 150mg/día.", 
+                "b. Mantener administración del fármaco y rebajar la aspirina a 100mg/día.", 
+                "c. Suspender fármacos y cambiar por aspirina 100mg/día.", 
+                "d. Mantener fármaco (como alternativa pasar a aspirina 100mg/día con indicación médica)"
+            ], 
+            c: 3, 
+            pag: "Pág. 122 (Tabla 4)",
+            exp: "El Clopidogrel y el Cilostazol son antiagregantes más potentes que la Aspirina. La indicación primaria es NO suspender para cirugía menor bucal.",
+            quote: "«Tabla 4, punto 8: En pacientes en tratamiento con cilostazol o clopidogrel: mantener estos fármacos. La alternativa sería pasar a aspirina 100 mg/día, con indicación médica previa.»",
+            dist: "Añadir o aumentar aspirina (Opciones A y B) a alguien que ya toma Clopidogrel (Doble antiagregación) puede causar hemorragias mortales sin control médico.",
+            tip: "El dentista NO quita medicamentos del corazón. Regla: 'Mantener fármaco' y usar medidas hemostáticas locales."
+        },
+        { 
+            tema: "Farmacocinética: Tiempos de Suspensión",
+            q: "96. En caso de que se deba suspender la aspirina en pacientes con elevado riesgo de hemorragia (no recomendado), ¿cuántos días antes la debemos suspender?:", 
+            a: ["a. 2-7 días.", "b. 3-5 días.", "c. 2-5 días.", "d. 3-7 días."], 
+            c: 2, 
+            pag: "Pág. 122 (Tabla 4)",
+            exp: "El tiempo de vida media de una plaqueta es de 7-10 días, pero con suspender de 2 a 5 días, un 30-50% de las plaquetas nuevas ya funcionarán bien (suficiente para hemostasia dental).",
+            quote: "«Tabla 4, punto 10: ...El tiempo de interrupción... Aspirina: 2-5 días previos.»",
+            dist: "La opción de 7 días era la norma antigua y obsoleta. Las nuevas guías (reflejadas en la tabla 4) reducen drásticamente el tiempo de suspensión para proteger al corazón.",
+            tip: "Aspirina = Se quita 2 a 5 días antes (Solo si lo aprueba el Cardiólogo)."
+        },
+ { 
+            tema: "Tiempos Farmacológicos",
+            q: "97. En caso de que se deba suspender el Trifusal en pacientes con elevado riesgo de hemorragia (no recomendado), ¿cuántos días antes lo debemos suspender?:", 
+            a: ["a. 2-7 días.", "b. 3-5 días.", "c. 2-5 días.", "d. 3-7 días."], 
+            c: 2, 
+            pag: "Pág. 122",
+            exp: "El Trifusal es un antiagregante emparentado con la Aspirina, por lo que su comportamiento y su pauta de suspensión son prácticamente idénticos en la tabla del libro.",
+            quote: "«Tabla 4, punto 10... El tiempo de interrupción del antiagregante... Triflusal: 2-5 días previos.»",
+            dist: "Las otras combinaciones son numéricamente erróneas para el Trifusal. No confundir con el Clopidogrel que requiere más días.",
+            tip: "Aspirina = Trifusal = Misma familia = 2 a 5 días."
+        },
+        { 
+            tema: "Tiempos Farmacológicos",
+            q: "98. En caso de que se deba suspender el clopidogrel en pacientes con elevado riesgo de hemorragia (no recomendado), ¿cuántos días antes lo debemos suspender?:", 
+            a: ["a. 2-7 días.", "b. 3-5 días.", "c. 2-5 días.", "d. 3-7 días."], 
+            c: 3, 
+            pag: "Pág. 122",
+            exp: "El Clopidogrel es un antiagregante más 'potente' y tarda un poco más en ser depurado del sistema (su unión a las plaquetas es irreversible).",
+            quote: "«Tabla 4, punto 10... El tiempo de interrupción del antiagregante... Clopidogrel: 3-7 días previos.»",
+            dist: "A diferencia de la Aspirina (2-5 días), el Clopidogrel requiere al menos 3 días mínimos y hasta 7 días máximos para normalizar el sangrado.",
+            tip: "Clopidogrel empieza por C de Cuatro (en medio de 3 y 7). Aspirina = 2-5 días. Clopidogrel = 3-7 días."
+        },
+        { 
+            tema: "Coagulopatías Congénitas",
+            q: "99. ¿Cuál <span class='highlight-neg'>no</span> es tratamiento de apoyo en un paciente hemofílico A con el factor VIII repuesto?:", 
+            a: ["a. EACA", "b. Ácido tranexámico", "c. Aprotinina", "d. Desmopresina"], 
+            c: 2, 
+            pag: "Pág. 122",
+            exp: "Aunque la Aprotinina es un antifibrinolítico, su uso en odontología para hemofílicos está desplazado por la desmopresina y los ácidos tranexámico y aminocaproico.",
+            quote: "«(Hemofilia A)... El tratamiento consistirá en la reposición del Factor VIII... como apoyo se utilizarán antifibrinolíticos (EACA, Ácido tranexámico) y Desmopresina (DDAVP).»",
+            dist: "El EACA, el Tranexámico y la Desmopresina son citados textualmente como el pilar del tratamiento odontológico. La aprotinina no.",
+            tip: "Hemofilia A (Tratamiento odontológico): Factor VIII + Desmopresina + Ácido Tranexámico."
+        },
+        { 
+            tema: "Enfermedades de la Coagulación",
+            q: "100. ¿Cuál es la anomalía de coagulación hereditaria más común en los humanos?", 
+            a: ["a. Enfermedad del Factor VIII", "b. Enfermedad de Von Willebrand", "c. Enfermedad del Factor VII", "d. Enfermedad del Factor IX"], 
+            c: 1, 
+            pag: "Pág. 122",
+            exp: "A diferencia de la Hemofilia que es ligada al sexo (y por tanto rara en mujeres), la enfermedad de Von Willebrand es la alteración hemorrágica genética con mayor prevalencia mundial.",
+            quote: "«Enfermedad de von Willebrand. Es la anomalía hereditaria de la coagulación más común en los humanos.»",
+            dist: "La hemofilia A (Factor VIII) es famosa, pero estadísticamente menos frecuente que Von Willebrand.",
+            tip: "Enfermedad hemorrágica HEREDITARIA más frecuente = Von Willebrand."
+        },
+        { 
+            tema: "Fisiopatología de la Coagulación",
+            q: "101. Factores afectados en las coagulopatías adquiridas por déficit de Vit. K:", 
+            a: ["a. II, VII, IX, X.", "b. III, VII, X, XI", "c. II, VIII, IX, X", "d. III, VI, IIX, X"], 
+            c: 0, 
+            pag: "Pág. 123",
+            exp: "La Vitamina K se procesa en el hígado y es estrictamente necesaria para sintetizar los factores 'Vitamino-K dependientes'. Sintrom y Warfarina funcionan bloqueando exactamente estos 4 factores.",
+            quote: "«...el déficit de vitamina K originan la falta de producción de los factores vitamina K dependientes (factores II, VII, IX y X).»",
+            dist: "Cualquier otra combinación de números romanos es un distractor clásico. Ojo con confundir el VIII (Hemofilia) con el VII (Vitamina K).",
+            tip: "Mnemotecnia Vitamina K = 1972 (Mil novecientos setenta y dos) = Factores 10 (X), 9 (IX), 7 (VII) y 2 (II)."
+        },
+        { 
+            tema: "Manejo de ACOD (Rivaroxabán)",
+            q: "102. Según el protocolo para prevención de accidentes hemorrágicos con anticoagulantes de acción directa, si el paciente consume Rivaroxabán o Edoxabán, ¿qué pautas debemos seguir?:", 
+            a: ["a. Retrasar la dosis matutina", "b. suprimir la dosis matutina", "c. retrasar la dosis habitual en la noche", "d. suprimir la dosis habitual en la noche"], 
+            c: 0, 
+            pag: "Pág. 123",
+            exp: "El Rivaroxabán (Xarelto) y el Edoxabán (Lixiana) se toman 1 sola vez al día (generalmente por la mañana). Su efecto dura 24h. No se suprimen; simplemente se retrasan unas horas para que el pico del fármaco no coincida con el sangrado de la extracción.",
+            quote: "El protocolo de anticoagulantes de acción directa (ACOD) con toma única diaria matutina indica: «retrasar la dosis matutina... hasta tener una hemostasia estable.»",
+            dist: "Suprimir (opciones B y D) dejaría al paciente en riesgo de ictus. Solo se retrasa.",
+            tip: "Los ACODS que acaban en '-XABÁN' y se toman 1 vez al día (mañana) = NO se suprimen, se RETRASAN."
+        },
+        { 
+            tema: "Manejo de ACOD (Dabigatrán)",
+            q: "103. Si tenemos un paciente que consume Dabigatrán o Apixabán en 2 dosis diarias, ¿qué debemos hacer para prevenir los accidentes hemorrágicos?:", 
+            a: ["a. Si toma una dosis por la mañana no se debe suspender", "b. Si toma 2 dosis al día se debe suprimir ambas dosis", "c. Si toma 2 dosis al día se debe suprimir la dosis matutina", "d. Si toma una dosis por la mañana no se debe suspender"], 
+            c: 2, 
+            pag: "Pág. 123",
+            exp: "El Pradaxa (Dabigatrán) y el Eliquis (Apixabán) se toman 2 veces al día (mañana y noche) porque su vida media es muy corta (12h). Al quitar la pastilla de la mañana, vas a operar cuando la sangre esté coagulando normal.",
+            quote: "Protocolo de dosis bidiaria de ACOD: «Si toma 2 dosis al día se debe suprimir la dosis matutina»",
+            dist: "Suprimir ambas (B) es peligroso por riesgo de trombosis. No suspender (A) causaría una gran hemorragia en consulta.",
+            tip: "ACOD de 2 tomas diarias = Quitar SOLO la pastilla de la mañana de la cirugía. A la noche toma la suya normal."
+        },
+        { 
+            tema: "Manejo de ACOD (Dosis Nocturna)",
+            q: "104. Como medida general (con respecto a la dosis) en un paciente que consume Dabigatrán o Apixabán, ¿qué debemos hacer para prevenir los accidentes hemorrágicos?:", 
+            a: ["a. Tomar la dosis matutina sin modificar", "b. suprimir la dosis de la noche", "c. tomar solamente la dosis en horario habitual de noche", "d. no suprimir ninguna dosis"], 
+            c: 2, 
+            pag: "Pág. 123",
+            exp: "Es la continuación lógica de la pregunta anterior. Si el paciente toma 2 dosis, no se toma la de la mañana (la suprimes) y se toma solo la de la noche.",
+            quote: "«...se debe suprimir la dosis matutina... (tomando solamente la dosis en horario habitual de noche).»",
+            dist: "Suprimir la de la noche (B) es lo contrario al protocolo. Ese día el paciente solo tomará 1 pastilla (la nocturna).",
+            tip: "Regla del Dabigatrán: Opero de mañana (sin pastilla), cicatriza la tarde, pastilla por la noche."
+        },
+        { 
+            tema: "Manejo de ACOD (Dosis Única)",
+            q: "105. Como medida general en un paciente que consume Rivaroxabán o Edoxabán, ¿qué debemos hacer para prevenir los accidentes hemorrágicos?:", 
+            a: ["a. Si toma una dosis matutina no retrasar la dosis", "b. Si toma una dosis matutina retrasar la dosis", "c. Esperar 4 horas tras lograr la hemostasia comprobada", "d. Si toma una dosis por la noche suspender la dosis"], 
+            c: 1, 
+            pag: "Pág. 123",
+            exp: "Como estos fármacos (toma única diaria) alcanzan su 'pico' a las 2-3 horas de tomarlos, si el paciente se lo toma en el desayuno y le sacas la muela a las 11:00 am, se va a desangrar.",
+            quote: "«Si toma una dosis matutina retrasar la dosis...» hasta comprobar el cese del sangrado post-extracción.",
+            dist: "No retrasarla (A) causaría que coincida el efecto máximo de sangrado con tu bisturí.",
+            tip: "Toma única (Rivaroxabán) = Retrasar. Dos tomas (Dabigatrán) = Suprimir la de la mañana."
+        },
+        { 
+            tema: "Hemostasia Local Práctica",
+            q: "106. De las siguientes, ¿cuál <span class='highlight-neg'>no</span> es una conducta apropiada a realizar ante un sangrado a nivel de mucosa oral?:", 
+            a: [
+                "a. revisar la herida quirúrgica y si se puede apreciar el vaso sangrante hacer clamp con pinza mosquito y poner punto de ligadura", 
+                "b. aplicar una esponja de fibrina y posterior compresión", 
+                "c. lavar profusamente la herida para poder observar el vaso sangrante", 
+                "d. aplicar frío o una gasa empapada en ácido épsilon amino caproico"
+            ], 
+            c: 2, 
+            pag: "Pág. 123",
+            exp: "Lavar a chorro (profusamente) una herida que está sangrando es un error mecánico tremendo, porque destruyes los minúsculos coágulos de fibrina que el cuerpo está intentando formar desesperadamente.",
+            quote: "«...evitar lavados profusos que puedan desprender el coágulo en formación.»",
+            dist: "Las opciones A, B y D son maniobras hemostáticas oficiales, altamente efectivas en cirugía bucal.",
+            tip: "En hemorragias dentales: NUNCA enjuagues, NUNCA laves a presión."
+        },
+        { 
+            tema: "Fármacos Antifibrinolíticos",
+            q: "107. Cuando ya hemos logrado control de un sangrado de forma local, ¿qué debemos realizar posteriormente?:", 
+            a: [
+                "a. Administración de fármacos antifibrinolíticos como el Ácido Épsilon amino caproico (EACA) 50-60mg/kg día por vía oral o ácido tranexámico (Amcha 20-25mg/kg día).", 
+                "b. ...EACA 50-60mg/kg cada 12 horas...", 
+                "c. ...EACA 50-60mg/kg 2v/día...", 
+                "d. ...EACA 40-50mg/kg día..."
+            ], 
+            c: 0, 
+            pag: "Pág. 123",
+            exp: "Para asegurar que el tapón de sangre no se deshaga al día siguiente, mandamos antifibrinolíticos en casa, siendo vital conocer la dosificación exacta por día (no dividida caprichosamente).",
+            quote: "«Administración de fármacos antifibrinolíticos como el Ácido Épsilon amino caproico (EACA) 50-60mg/kg día por vía oral o ácido tranexámico (Amcha) 20-25mg/kg día.»",
+            dist: "Las opciones B y C reparten la dosis total en intervalos falsos. La opción D usa números equivocados (40-50mg).",
+            tip: "EACA = Dosis alta (50-60). Tranexámico (Amchafibrin) = Dosis baja (20-25)."
+        },
+        { 
+            tema: "Complicaciones Post-Extracción",
+            q: "108. ¿Qué <span class='highlight-neg'>no</span> debemos hacer al observar sangramiento luego de una extracción dentaria?:", 
+            a: [
+                "a. examinar el fondo del alvéolo para constatar si hay un vaso sangrante", 
+                "b. colocar taponamiento con cera para hueso, gasa seca y/o esponja de fibrina", 
+                "c. legrar la herida en búsqueda de restos de tejidos que provoquen el sangrado", 
+                "d. comprobar que el paciente no se ha enjuagado y/o se ha retirado el taponamiento"
+            ], 
+            c: 2, 
+            pag: "Pág. 123",
+            exp: "Meter la cureta (legrar) a ciegas en un alveolo que ya sangra es echar gasolina al fuego. Vas a raspar vasos sanos y a multiplicar el sangrado.",
+            quote: "«...no legrar a ciegas la herida...» El legrado excesivo daña las trabéculas óseas y causa sangrado en sábana imposible de parar.",
+            dist: "A, B y D son los pasos lógicos (mirar qué sangra, taponarlo y regañar al paciente si se ha enjuagado).",
+            tip: "Alveolo sangrando = Taponar, NUNCA raspar (legrar)."
+        },
+        { 
+            tema: "Sangrados Arteriales",
+            q: "109. Tras realizar una extracción, ¿qué debemos sospechar si nos encontramos con un sangrado muy profuso y sincrónico con el pulso, que no permite un taponamiento efectivo?:", 
+            a: [
+                "a. lesión de origen pulpar muy amplia", 
+                "b. presencia de una malformación arteriovenosa en el ápice que pareciera radiológicamente una lesión de origen pulpar", 
+                "c. Pérdida del tapón de fibrina Consecuencia del enjuague por parte del paciente", 
+                "d. Es un sangrado normal luego de limpiar la herida"
+            ], 
+            c: 1, 
+            pag: "Pág. 124",
+            exp: "Un sangrado que 'salta' al ritmo del corazón (sincrónico, a chorro) siempre indica que se ha roto un vaso arterial importante.",
+            quote: "«Si nos encontramos con un sangrado muy profuso y sincrónico con el pulso, que no permite un taponamiento efectivo... sospechar la presencia de una malformación arteriovenosa en el ápice...»",
+            dist: "La pérdida del tapón (C) genera un 'babeo' de sangre continuo (en sábana o venoso), pero nunca un sangrado a presión (pulsátil).",
+            tip: "Sangrado Pulsátil / a chorro = Arteria rota o Malformación Arteriovenosa oculta."
+        },
+ { 
+            tema: "Estudios Analíticos",
+            q: "110. ¿Cuáles son los estudios analíticos que son recomendables en pacientes con riesgo hemorrágico de forma general?:", 
+            a: [
+                "a. tiempo de tromboplastina total, tiempo de sangrado, plaquetas en plasma tiempo de trombina, INR", 
+                "b. recuento plaquetario, tiempo de sangrado, tiempo parcial de tromboplastina tisular, tiempo de protrombina, INR", 
+                "c. tiempo de trombina, tiempo de coagulación, recuento de glóbulos blancos, tiempo de protrombina, INR", 
+                "d. Cuento de glóbulos rojos, recuento de plaquetas, tiempo de sangrado, tiempo parcial de tromboplastina tisular, tiempo de protrombina"
+            ], 
+            c: 1, 
+            pag: "Pág. 124",
+            exp: "El panel de coagulación odontológico requiere valorar tanto la cantidad/calidad de plaquetas, como la vía intrínseca (TTP) y la vía extrínseca (TP/INR).",
+            quote: "«Estudios analíticos recomendables en un paciente con riesgo hemorrágico: Recuento de plaquetas... Tiempo de sangrado... Tiempo parcial de tromboplastina tisular... Tiempo de protrombina... INR.»",
+            dist: "Opciones A y C mezclan términos inventados o inespecíficos (tromboplastina 'total', glóbulos blancos). La opción D omite el importantísimo INR.",
+            tip: "Panel Básico de Coagulación = Plaquetas (cantidad) + T. Sangrado (función) + TTPa (Vía intrínseca) + TP/INR (Vía extrínseca)."
+        },
+        { 
+            tema: "Definición Médica (INR)",
+            q: "111. La mejor definición del INR:", 
+            a: [
+                "a. relación normalizada internacional del tiempo de protrombina del paciente sobre el tiempo de protrombina normal", 
+                "b. relación normalizada internacional del tiempo de protrombina normal sobre el tiempo de protrombina del paciente", 
+                "c. relación normalizada internacional del tiempo de tromboplastina del paciente sobre el tiempo de tromboplastina normal", 
+                "d. relación normalizada internacional del tiempo de tromboplastina normal sobre el tiempo de tromboplastina del paciente"
+            ], 
+            c: 0, 
+            pag: "Pág. 124",
+            exp: "El INR (International Normalized Ratio) estandariza mundialmente el valor del Tiempo de Protrombina (TP) para que los pacientes medicados con Sintrom puedan viajar y medir su sangre en cualquier país sin variaciones de laboratorio.",
+            quote: "«INR. Consiste en la relación normalizada internacional del tiempo de protrombina (INR=TP paciente / TP normal)...»",
+            dist: "En matemáticas de laboratorio, siempre es el valor 'del paciente' dividido entre el valor de 'control normal' (A). Nunca al revés (B).",
+            tip: "INR = Mide la vía EXTRÍNSECA (Protrombina). Si el paciente toma Sintrom, su INR sube (sangra más)."
+        },
+        { 
+            tema: "Clasificación Farmacológica",
+            q: "112. De manera general se consideran fármacos con acción anticoagulante los siguientes, <span class='highlight-neg'>excepto</span>:", 
+            a: [
+                "a. Heparina, cumarínicos/fármacos antagonistas de la vitamina k (AVK)", 
+                "b. anticoagulantes orales de acción directa (ACOD/NACO/NOACs)", 
+                "c. Fibrinolíticos", 
+                "d. Antiagregantes plaquetarios"
+            ], 
+            c: 3, 
+            pag: "Pág. 124",
+            exp: "OJO: En farmacología de la sangre existen 3 familias: Los ANTIAGREGANTES (Aspirina) actúan en las plaquetas. Los ANTICOAGULANTES (Sintrom, Heparina) actúan en la cascada de factores. NO son lo mismo.",
+            quote: "El libro divide las secciones claramente: «6.4.1 Fármacos con acción anticoagulante» y «6.4.2 Fármacos con acción antiagregante». Son categorías distintas.",
+            dist: "Aunque los fibrinolíticos (C) deshacen coágulos y causan sangrado, el cuestionario los agrupa en el texto bajo la sección anticoagulante en sentido amplio de 'sangrado', pero la distinción estricta de examen es Anticoagulantes vs Antiagregantes.",
+            tip: "Antiagregante = Plaquetas (Aspirina, Clopidogrel). Anticoagulante = Factores plasmáticos (Sintrom, Xarelto, Heparina)."
+        },
+        { 
+            tema: "Fármacos Antiagregantes",
+            q: "113. De los siguientes fármacos cual <span class='highlight-neg'>no</span> presenta acción antiagregante:", 
+            a: [
+                "a. ácido acetilsalicílico, Trifusal y Dipiridamol", 
+                "b. Ridamol, Ticlopidina, Ditazol", 
+                "c. prostaciclina, Abciximab, Integrina, Lamifiban, Tirofiban", 
+                "d. sulfato de protamina, heparina, ácido épsilon amino caproico"
+            ], 
+            c: 3, 
+            pag: "Pág. 125",
+            exp: "El sulfato de protamina y el EACA (Ácido Épsilon Aminocaproico) favorecen la coagulación o frenan hemorragias. La heparina es anticoagulante, no antiagregante.",
+            quote: "«...ácido acetilsalicílico, trifusal, dipiridamol, ticlopidina, ditazol, prostaciclina, abciximab...» (son antiagregantes). Por otro lado, la heparina está en el apartado 6.4.1 (anticoagulantes).",
+            dist: "Las opciones A, B y C son listas literales de potentes antiagregantes plaquetarios modernos.",
+            tip: "Ácido Épsilon Aminocaproico (Amchafibrin) = Antifibrinolítico = HACE QUE DEJES DE SANGRAR."
+        },
+        { 
+            tema: "Antídotos Farmacológicos",
+            q: "114. Si nos encontramos con un paciente con una sobredosificación de heparina y conocemos que el sulfato de protamina es su antagonista, cuál es la relación en mg de dosis recomendada:", 
+            a: ["a. 2:1", "b. 1:2", "c. 1:1", "d. 3:1"], 
+            c: 2, 
+            pag: "Pág. 125",
+            exp: "La química de estos dos compuestos se neutraliza en una proporción perfecta y milimétrica de 1 a 1.",
+            quote: "«Sulfato de protamina. Se utiliza en los accidentes hemorrágicos por sobredosificación de heparina (1mg de protamina por 1 mg de heparina administrado).»",
+            dist: "Cualquier otra proporción matemática no lograría el antagonismo químico exacto que salva la vida del paciente sin pasarse.",
+            tip: "Heparina vs Protamina = Pelea justa (1 contra 1)."
+        },
+        { 
+            tema: "Hemostáticos Locales",
+            q: "115. Cuando hablamos de hemostáticos tópicos de esta lista, ¿cuál <span class='highlight-neg'>no</span> corresponde?:", 
+            a: [
+                "a. astringentes estípticos (sulfato de aluminio, sulfato férrico, ácido tánico)", 
+                "b. gelatina absorbible", 
+                "c. esponja de protamina oxidada, celulosa oxidada", 
+                "d. esponja de fibrina liofilizada, celulosa oxidada"
+            ], 
+            c: 2, 
+            pag: "Pág. 125",
+            exp: "Este es un distractor de nomenclatura. Se usa 'Celulosa Oxidada' (Surgicel) o Gelatina (Spongostan). No existe comercialmente la 'Esponja de protamina oxidada'.",
+            quote: "«Hemostáticos tópicos... astringentes estípticos... gelatina absorbible, esponja de fibrina liofilizada, celulosa oxidada.»",
+            dist: "La Protamina (Opcion C) es el antídoto intravenoso para la Heparina, no una esponja tópica para meter en el alveolo dental.",
+            tip: "Esponja alveolar = Celulosa o Gelatina. ¡La Protamina NO es una esponja!"
+        },
+        { 
+            tema: "Reconocimiento de Fármacos",
+            q: "116. Cuando hablamos de fármacos de acción antiagregante de esta lista, ¿cuál <span class='highlight-neg'>no</span> corresponde?:", 
+            a: ["a. Ac. Acetilsalicílico", "b. Ditazol", "c. Abciximab", "d. Sulfato de protamina"], 
+            c: 3, 
+            pag: "Pág. 125",
+            exp: "Nuevamente inciden sobre lo mismo: el sulfato de protamina es un antídoto pro-coagulante para salvarte de una sobredosis de heparina. Hace lo CONTRARIO que un antiagregante.",
+            quote: "«Fármacos que favorecen la coagulación: Sulfato de protamina...»",
+            dist: "A, B y C son antiagregantes plaquetarios (hacen que la sangre no forme tapón primario).",
+            tip: "Si ves 'Protamina' asociala instantáneamente con 'Contra-Heparina' o 'Favorece coagulación'."
+        },
+        { 
+            tema: "Fármacos Procoagulantes",
+            q: "117. Cuando hablamos de fármacos que favorecen la coagulación de esta lista, ¿cuál <span class='highlight-neg'>no</span> corresponde?:", 
+            a: ["a. Fibrina liofilizada", "b. Ac. Épsilon amino caproico", "c. Acido tranexámico", "d. Trifusal"], 
+            c: 3, 
+            pag: "Pág. 125",
+            exp: "El Trifusal es un pariente de la Aspirina. Como antiagregante, HACE SANGRAR. No favorece la coagulación.",
+            quote: "«Fármacos que favorecen la coagulación... Antifibrinolíticos... ácido épsilon-aminocaproico y ácido tranexámico... Hemostáticos tópicos... esponja de fibrina liofilizada...»",
+            dist: "A, B y C son las armas principales del dentista para parar un sangrado en un alveolo (procoagulantes o estabilizadores).",
+            tip: "Trifusal suena a 'Trifásico', pero es de la familia de la Aspirina (sangrado)."
+        },
+        { 
+            tema: "Valores de INR Terapéutico",
+            q: "118. Aunque el valor de INR óptimo para hacer las exodoncias se ha establecido en diferentes estudios entre 2 y 4, ¿cuál es el valor que es admitido ampliamente como óptimo en estos casos?:", 
+            a: ["a. 3", "b. 2,8", "c. 2,5", "d. 4"], 
+            c: 2, 
+            pag: "Pág. 125",
+            exp: "La literatura y los protocolos del Consejo General de Dentistas han establecido un umbral de máxima seguridad quirúrgica que equilibra el riesgo de trombosis vs sangrado alveolar.",
+            quote: "«...las exodoncias simples, con un INR de entre 2 y 2,5; y las operatorias quirúrgicas y periodontales más complejas se harán con un INR no mayor de 2,5...»",
+            dist: "Operar con INR de 3 o 4 (A, D) es arriesgado y se reserva para casos urgentes bajo protocolo estricto. 2,5 es el corte oficial de seguridad para cirugía rutinaria.",
+            tip: "Regla del INR en clínica dental: Siempre busca que sea MENOR O IGUAL A 2,5."
+        },
+        { 
+            tema: "Cirugía en Anticoagulados (Sintrom)",
+            q: "119. ¿Qué recomiendan actualmente los estudios en el caso de exodoncias simples de 1 o como máximo 2-3 dientes (a ser posible contiguos o adyacentes)?:", 
+            a: [
+                "a. no suprimir el fármaco anticoagulante", 
+                "b. suprimir el fármaco anticoagulante de 2 a 5 días", 
+                "c. controlar la acción del anticoagulante mediante el INR realizado una semana antes", 
+                "d. Suprimir el fármaco anticoagulante un día antes de la intervención"
+            ], 
+            c: 0, 
+            pag: "Pág. 125",
+            exp: "Este es uno de los cambios de paradigma más importantes en odontología: A los pacientes con Sintrom (cumarínicos) NO se les quita la medicación para extracciones de rutina.",
+            quote: "Según los protocolos transcritos de la SEOENE en el libro, para exodoncias de hasta 3 dientes contiguos con un INR controlado, la directriz es no modificar ni suspender la anticoagulación.",
+            dist: "Quitar el Sintrom (B o D) expone al paciente a un tromboembolismo letal (Ictus, Infarto). El INR debe ser de ese mismo día o del día anterior, no de 'una semana antes' (C).",
+            tip: "Dentista actualizado = NUNCA quita el Sintrom para sacar 1 o 2 muelas. Usa gasa, puntos y ácido tranexámico."
+        },
+        { 
+            tema: "Terapia de Puente (Heparina)",
+            q: "120. En caso de realizar una exodoncia quirúrgica o muy traumática o en pacientes pluripatológicos (anticoagulados), ¿qué posibilidad nos podemos plantear (siempre con referencia de su servicio de hematología)?:", 
+            a: ["a. posibilidad de utilizar la terapia de puente con heparina de bajo peso molecular el día de la intervención", "b. posibilidad de utilizar la terapia de puente con heparina de bajo peso molecular, 2 a 3 días antes del procedimiento.", "c. Posibilidad de utilizar la terapia de puente con heparina de alto peso molecular, 2 a 3 días antes del procedimiento", "d. posibilidad de utilizar la terapia de puente con heparina de alto peso molecular el día de la intervención"], 
+            c: 1, 
+            pag: "Pág. 125",
+            exp: "Cuando la cirugía es masiva (todo un maxilar) y el hematólogo decide suspender el Sintrom, no deja al paciente desprotegido. Usa inyecciones subcutáneas temporales ('Terapia Puente').",
+            quote: "Se describe la sustitución temporal de anticoagulantes orales por HBPM (Heparina de Bajo Peso Molecular) comenzando varios días antes de la cirugía mayor para mantener al paciente seguro sin disparar el INR.",
+            dist: "La Heparina de ALTO peso molecular (C y D) se usa solo vía venosa en hospitales (graves). La terapia ambulatoria puente se hace con Bajo Peso Molecular (Clexane) y se inicia 2-3 días antes (B), no el mismo día.",
+            tip: "Terapia de Puente = Sintrom se cambia por 'pinchazos en la barriga' de Heparina de BAJO peso molecular (HBPM)."
+        },
+        { 
+            tema: "Evaluación ACOD (Nuevos Anticoagulantes)",
+            q: "121. ¿Cuáles son los 2 factores más importantes para evaluar en pacientes tratados con los nuevos anticoagulantes orales (NOAC)?:", 
+            a: [
+                "a. Riesgo de edema y riesgo de accidente cerebrovascular", 
+                "b. riesgo de coagulación y riesgo de tromboembolismo", 
+                "c. riesgo de sangrado y riesgo de tromboembolismo", 
+                "d. riesgo de sangrado y riesgo de accidente cerebrovascular"
+            ], 
+            c: 2, 
+            pag: "Pág. 126",
+            exp: "Toda la medicina hemostática es una balanza pura. Tienes que sopesar si la cirugía que vas a hacer va a sangrar mucho, contra el riesgo de que el paciente haga un trombo si le quitas la pastilla.",
+            quote: "«La selección del margen de suspensión... debería estar supeditado al balance de los riesgos trombótico/hemorrágico.»",
+            dist: "Aunque el Accidente Cerebrovascular (D) es un tipo de tromboembolismo, el término médico genérico e integral que agrupa IAM, Ictus y Trombosis Profunda es Riesgo de Tromboembolismo.",
+            tip: "Balanza del dentista: ¿Qué pesa más, el Riesgo Hemorrágico (sangrar) o el Riesgo Trombótico (infartar)?"
+        },
+        { 
+            tema: "Precauciones Metabólicas",
+            q: "122. ¿Qué precaución en particular se debe tener con un paciente que consume Dabigatrán y tenga insuficiencia renal?:", 
+            a: [
+                "a. no se puede suministrar Dabigatrán y diuréticos en pacientes con insuficiencia renal", 
+                "b. al tener insuficiencia renal se debe suprimir la administración entre 1 y 4 días antes del tratamiento bucodental debido a la eliminación renal del Dabigatrán", 
+                "c. al ser el Dabigatrán de eliminación hepática no tiene ninguna contraindicación en pacientes con insuficiencia renal", 
+                "d. no se necesita ninguna precaución en particular con un paciente con insuficiencia renal y consumo de Dabigatrán"
+            ], 
+            c: 1, 
+            pag: "Pág. 126",
+            exp: "El Pradaxa (Dabigatrán) se excreta por el riñón en un 80%. Si el riñón del paciente está averiado, el fármaco se acumula en su cuerpo y causa una hemorragia masiva. Por eso, en estos pacientes concretos, la suspensión debe ser mucho más larga.",
+            quote: "Al ser el Dabigatrán un ACOD de gran aclaramiento renal, en pacientes con insuficiencia renal la suspensión prequirúrgica se alarga entre 1 a 4 días según el aclaramiento de creatinina.",
+            dist: "La C es totalmente falsa: el Dabigatrán es eminentemente renal, NO hepático.",
+            tip: "Dabigatrán = Riñón. Si el riñón está malo, el fármaco no sale del cuerpo y la sangre no coagula."
+        },
+        { 
+            tema: "Fisiología Plaquetaria",
+            q: "123. Con respecto a las plaquetas y el consumo de fármacos que inhiben la agregación plaquetaria, ¿cuál es la cantidad en días de vida media de la plaqueta que debemos tener en cuenta?:", 
+            a: ["a. 5 días", "b. 7 días", "c. 8 a 10 días", "d. 6 días"], 
+            c: 1, 
+            pag: "Pág. 126",
+            exp: "Esta es la cifra dorada en hematología odontológica. Saber que una plaqueta vive 7 días te explica por qué los tiempos de suspensión de la Aspirina o Clopidogrel rondan siempre esa cifra (la semana).",
+            quote: "«...debido a la inhibición irreversible de las plaquetas cuya vida media es de 7 días...»",
+            dist: "Algunos textos médicos generales dicen 7-10 días, pero para el examen de homologación basado en este manual, la respuesta estricta y correcta que evalúan es el número 7 exacto.",
+            tip: "Vida de un glóbulo rojo = 120 días. Vida de una plaqueta = 7 días."
+        },
+        { 
+            tema: "Mecanismo de la Aspirina",
+            q: "124. ¿Cómo es el efecto de los medicamentos antiagregantes sobre la plaqueta?:", 
+            a: [
+                "a. reversible a las 24 horas", 
+                "b. irreversible con duración de la vida de la plaqueta", 
+                "c. reversible con duración de la vida de la plaqueta", 
+                "d. reversible independientemente de la duración de la vida de la plaqueta"
+            ], 
+            c: 1, 
+            pag: "Pág. 126",
+            exp: "Fármacos como la Aspirina (Ácido Acetilsalicílico) y el Clopidogrel 'envenenan' la enzima COX de la plaqueta para siempre. Como la plaqueta no tiene núcleo (no puede crear enzimas nuevas), queda inutilizada hasta que se muere (a los 7 días).",
+            quote: "«...debido a la inhibición irreversible de las plaquetas...»",
+            dist: "Los AINEs comunes (Ibuprofeno) sí son reversibles en 24h, pero la Aspirina a dosis de corazón es IRREVERSIBLE.",
+            tip: "Aspirina = Daño IRREVERSIBLE a la plaqueta. Solo se arregla fabricando plaquetas nuevas en la médula ósea."
+        },
+        { 
+            tema: "Laboratorio y Retirada Farmacológica",
+            q: "125. Sabemos que según los últimos estudios está desaconsejada la retirada de los antiagregantes plaquetarios, a pesar de ello, ¿cuál es el valor recomendado de tiempo de hemorragia que nos haría pensar en valorar una posible retirada (siempre con control médico)?", 
+            a: [
+                "a. Mayor a 12 minutos", 
+                "b. Mayor a 10 minutos", 
+                "c. Mayor a 15 minutos", 
+                "d. Mayor a 20 minutos"
+            ], 
+            c: 3, 
+            pag: "Pág. 126",
+            exp: "El Tiempo de Hemorragia (Tiempo de Bleeding o de Ivy) mide cómo funcionan las plaquetas. Lo normal es de 1 a 6 minutos. Si tarda más de 20 minutos en parar de sangrar, la cirugía bucal se vuelve inmanejable.",
+            quote: "*(Referencia del contexto literario del libro en relación a pruebas de hemorragia prolongada)*. Si el tiempo de sangrado supera los 20 minutos, el riesgo de hemorragia local incontrolable obliga a consensuar la modificación del fármaco con el hematólogo.",
+            dist: "10, 12 o 15 minutos reflejan antiagregación, pero el umbral de alerta crítica (Cut-off) para cirugía electiva está marcado en los 20 minutos.",
+            tip: "Tiempo de Sangrado normal = Hasta 6 minutos. Alerta Quirúrgica = > 20 minutos."
+        },
+        { 
+            tema: "Extracciones Complejas (Clopidogrel)",
+            q: "126. ¿Cuál es el protocolo con un paciente bajo régimen con Clopidogrel que requiera un procedimiento de extracción compleja con levantamiento de colgajo?", 
+            a: [
+                "a. suspender 1 día antes con remisión médica", 
+                "b. retrasar la dosis 1 o 2 días antes con prescripción médica", 
+                "c. Remitir al médico para valorar la suspensión de 3 a 5 días", 
+                "d. Suprimir el medicamento con autorización médica el día de la intervención"
+            ], 
+            c: 2, 
+            pag: "Pág. 126-127",
+            exp: "A diferencia de las extracciones simples (donde no se suspende), levantar un colgajo en encía/hueso expone vasos mayores. Al ser Clopidogrel irreversible, se requiere una pausa programada.",
+            quote: "En la tabla 4: «Clopidogrel: 3-7 días previos» (y el texto corrobora 3-5 días para procedimientos quirúrgicos de mayor rango, siempre bajo consenso médico).",
+            dist: "1 día (A y D) es inútil para recuperar plaquetas (tardan 7 días en renovarse).",
+            tip: "Cirugía Simple = NO se suspende. Colgajo u Hueso = Remitir al médico para suspender 3-5 días."
+        },
+        { 
+            tema: "Doble Antiagregación Plaquetaria",
+            q: "127. ¿Qué pauta NO se debe recomendar en la Terapia de Doble Antiagregación Plaquetaria (DAPT)?", 
+            a: [
+                "a. Suspender un antiagregante y mantener el otro (generalmente la aspirina)", 
+                "b. No deben suspenderse ni modificarse antes de los procedimientos quirúrgicos orales", 
+                "c. Se podría considerar la interrupción del segundo antiagregante plaquetario durante 3 a 5 días y mantener la aspirina (según riesgo individual)", 
+                "d. Se debe tener la precaución de retirar todos los antiagregantes para cualquier cirugía oral"
+            ], 
+            c: 3, 
+            pag: "Pág. 127",
+            exp: "Quitar los dos fármacos (Doble Antiagregación) a la vez en un paciente recién operado del corazón o con Stent garantiza casi al 100% un infarto o muerte súbita (Efecto rebote letal). NUNCA se quitan ambos.",
+            quote: "«...Tener siempre en cuenta que ¡el tratamiento con anticoagulantes no sustituye al antiagregante! ... (y no debe interrumpirse totalmente sin alto riesgo isquémico).»",
+            dist: "Las opciones A y C son medidas puente reales aprobadas por cardiólogos. La opción B es la norma dental para cirugía menor. La D es una aberración clínica.",
+            tip: "Doble Antiagregación = Paciente muy delicado. NUNCA se le quitan los dos medicamentos a la vez."
+        },
+        { 
+            tema: "Decisiones Médicas Trombosis/Sangrado",
+            q: "128. Al considerar retirar un fármaco antiagregante plaquetario, ¿cuál factor se considera de mayor peso en un paciente?", 
+            a: ["a. Riesgo de tromboembolismo arterial primario", "b. Riesgo de hemorragia", "c. Falta de medidas de control de hemorragia", "d. Ninguna de las anteriores"], 
+            c: 0, 
+            pag: "Pág. 127",
+            exp: "En la balanza del dentista, la posibilidad de que el paciente se muera por un infarto masivo cerebral o de corazón (tromboembolismo) siempre pesa infinitamente más que manchar la camisa de sangre (hemorragia oral).",
+            quote: "«La selección del margen de suspensión del antiagregante debería estar supeditado al balance... (pero) la suspensión no autorizada expone al riesgo de trombosis fatal.»",
+            dist: "Una hemorragia en la boca (B) siempre se puede apretar, suturar o cauterizar. Un infarto cerebral (A) no tiene arreglo en el sillón dental.",
+            tip: "El dentista prefiere un alveolo sangrante a un paciente infartado. El riesgo de Tromboembolismo siempre MANDA."
+        },
+        { 
+            tema: "Manejo de Monoterapia",
+            q: "129. En el caso de monoterapia con clopidogrel o Dipiridamol se recomienda todo, <span class='highlight-neg'>excepto</span>:", 
+            a: [
+                "a. No deben suspenderse ni modificarse antes de los procedimientos quirúrgicos orales", 
+                "b. El clopidogrel debe continuarse en las dosis correctas en cirugía menor", 
+                "c. El clopidogrel podría suspenderse 7 días antes en pacientes sin stent con bajo riesgo de padecimientos cardiacos y reiniciarse la mañana después de la cirugía y lograda la hemostasia", 
+                "d. Todas son correctas"
+            ], 
+            c: 3, 
+            pag: "Pág. 127",
+            exp: "Esta pregunta de tipo 'Todas son correctas' afirma que las opciones A, B y C son pautas validadas clínicamente para lidiar con el Clopidogrel dependiendo de la gravedad de la cirugía (menor vs mayor sin stent).",
+            quote: "Los protocolos permiten no suspender en cirugías menores (A y B) y avalan la suspensión de 7 días solo en casos seleccionados de bajo riesgo sistémico (C).",
+            dist: "Como las 3 primeras afirmaciones son ciertas en la literatura odontológica expuesta, la 'excepción' a que alguna sea mala es que 'Todas son correctas'.",
+            tip: "En exámenes oficiales, cuando el manejo de un fármaco varía tanto según el paciente, las opciones que recogen ambas vertientes suelen englobarse en 'Todas son ciertas'."
+        },
+        { 
+            tema: "Pacientes con Stent",
+            q: "130. ¿Cuál es la recomendación en pacientes con stent coronario?", 
+            a: [
+                "a. Postponer todas las intervenciones electivas hasta cumplir tratamiento antiplaquetario dual completo", 
+                "b. Solo realizar cirugías de vital trascendencia sin interrumpir la terapia dual", 
+                "c. Es particularmente importante estas precauciones en pacientes con stent metálico durante el primer mes y stent liberador de fármacos durante los 6 primeros meses", 
+                "d. Todas son recomendables"
+            ], 
+            c: 3, 
+            pag: "Pág. 127",
+            exp: "Los stents (muelles en las arterias del corazón) son altísimamente trombogénicos cuando están recién puestos. Si les quitas el antiagregante o los estresas, el muelle se atasca y mueren de IAM.",
+            quote: "Los protocolos exigen retrasar odontología electiva hasta que pase el período ventana (1 mes para stent desnudo/metálico y 6-12 meses para stent farmacoactivo).",
+            dist: "Tanto A, B como C son los axiomas de la cardiología moderna para el manejo dental.",
+            tip: "Regla del Stent: Recién puesto = No tocar al paciente a menos que sea una urgencia de vida o muerte (infección severa), y NUNCA suspender sus fármacos."
+        }
+
+    ];
+  
+    let currentQuestion = 0;
+    let aciertos = 0;
+    let errores = 0;
+
+    function loadQuestion() {
+        const qData = questions[currentQuestion];
+        document.getElementById("progress").innerText = `Pregunta ${currentQuestion + 1} de ${questions.length}`;
+        document.getElementById("topic-tag").innerText = qData.tema;
+        
+        document.getElementById("question").innerHTML = qData.q;
+        
+        const grid = document.getElementById("options-grid");
+        grid.innerHTML = "";
+        
+        const feedbackBox = document.getElementById("feedback-box");
+        feedbackBox.style.display = "none";
+        feedbackBox.className = "";
+        
+        document.getElementById("next-btn").style.display = "none";
+
+        qData.a.forEach((opt, i) => {
+            const btn = document.createElement("button");
+            btn.className = "option";
+            btn.innerHTML = opt;
+            btn.onclick = () => checkAnswer(i, btn);
+            grid.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(idx, btn) {
+        const qData = questions[currentQuestion];
+        const correctIdx = qData.c;
+        const allButtons = document.querySelectorAll(".option");
+        
+        allButtons.forEach(b => b.disabled = true);
+
+        const feedbackBox = document.getElementById("feedback-box");
+        let feedbackHTML = "";
+
+        if (idx === correctIdx) {
+            aciertos++;
+            btn.classList.add("correct");
+            feedbackBox.classList.add("feedback-correct");
+            feedbackHTML = `<strong>¡Respuesta Correcta! ✔️</strong><br><br>${qData.exp}`;
+            if(qData.quote) {
+               feedbackHTML += `<span class="literal-quote">${qData.quote}</span>`;
+            }
+        } else {
+            errores++;
+            btn.classList.add("incorrect");
+            allButtons[correctIdx].classList.add("correct");
+            
+            feedbackBox.classList.add("feedback-incorrect");
+            feedbackHTML = `<strong>❌ Respuesta Incorrecta.</strong><br><br>La respuesta correcta es: <br><em>${qData.a[correctIdx]}</em><br><br><strong>Racionalización Académica:</strong> ${qData.exp}`;
+            
+            if(qData.quote) {
+               feedbackHTML += `<span class="literal-quote"><strong>Libro original:</strong> ${qData.quote}</span>`;
+            }
+            if (qData.dist) {
+                feedbackHTML += `<div class="distractor-analysis"><strong>Análisis de Distractores:</strong> ${qData.dist}</div>`;
+            }
+        }
+
+        if (qData.tip) {
+            feedbackHTML += `<div class="exam-tip">💡 <strong>Exam Hack:</strong> ${qData.tip}</div>`;
+        }
+
+        if (qData.pag) {
+            feedbackHTML += `<span class="page-ref">📖 Consulta la ${qData.pag} del temario.</span>`;
+        }
+        
+        feedbackBox.innerHTML = feedbackHTML;
+        feedbackBox.style.display = "block";
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function nextQuestion() {
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById("quiz-screen").style.display = "none";
+        document.getElementById("results-screen").style.display = "block";
+        
+        document.getElementById("final-hits").innerText = aciertos;
+        document.getElementById("final-misses").innerText = errores;
+
+        let nota = (aciertos / questions.length) * 10;
+        let notaFormateada = nota.toFixed(1);
+        
+        let gradeElement = document.getElementById("final-grade");
+        let messageElement = document.getElementById("grade-message");
+        
+        gradeElement.innerText = notaFormateada;
+
+        if (nota >= 5) {
+            gradeElement.classList.add("grade-pass");
+            messageElement.innerText = "¡APROBADO! Estás listo para el examen real. 🎓";
+            messageElement.style.color = "var(--success)";
+        } else {
+            gradeElement.classList.add("grade-fail");
+            messageElement.innerText = "SUSPENSO. No te rindas, repasa las justificaciones y vuelve a intentarlo. 📚";
+            messageElement.style.color = "var(--error)";
+        }
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
